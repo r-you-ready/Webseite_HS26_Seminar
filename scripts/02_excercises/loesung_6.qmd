@@ -7,6 +7,9 @@ format:
     toc: true
     toc-depth: 3
     code-tools: false
+filters:
+  - conditional_content
+show_solutions: false
 draft: false
 ---
 
@@ -22,7 +25,13 @@ Bei Bedarf findest du hier nochmals die Slides zu Einheit 11:
 </iframe>
 :::
 
-Die Folien zu EH12 werden kurz vor der Vorlesung noch hochgeladen.
+Und hier noch die Slides zu Einheit 12:
+
+::: {=html}
+<iframe src="../01_slides/EH_12.html" width="100%" height="500" style="border:0; display:block; margin: 0 0 2rem 0;">
+
+</iframe>
+:::
 
 # Teil 1: Trainingslabor Korrelationen und Regressionen
 
@@ -892,7 +901,7 @@ anova_mmq <- afex::aov_4(
 summary(anova_mmq)
 ```
 
-`mmq_mean` ist die AV, `group` der Between-Subjects-Faktor mir drei Stufen und `code` die Personen-ID. In den Originaldaten ergeben sich 2 Zähler- und 156 Nennerfreiheitsgrade, ein F-Wert von ca. 7.080 und ein p-Wert von ca. 0.0011. Die ANOVA-Tabelle von `afex` enthält standardmässig auch generalisiertes Eta-Quadrat (`ges`), sofern diese Voreinstellung nicht geändert wurde.
+`mmq_mean` ist die AV, `group` der Between-Subjects-Faktor mit drei Stufen und `code` die Personen-ID. In den Originaldaten ergeben sich 2 Zähler- und 156 Nennerfreiheitsgrade, ein F-Wert von ca. 7.080 und ein p-Wert von ca. 0.0011. Die ANOVA-Tabelle von `afex` enthält standardmässig auch generalisiertes Eta-Quadrat (`ges`), sofern diese Voreinstellung nicht geändert wurde.
 :::
 ::::
 

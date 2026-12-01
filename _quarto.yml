@@ -48,6 +48,8 @@ website:
             text: "Einheit 10 - 18.11.2026"
           - href: scripts/01_slides/EH_11.qmd
             text: "Einheit 11 - 25.11.2026"
+          - href: scripts/01_slides/EH_12.qmd
+            text: "Einheit 12 - 02.12.2026"
       - href: scripts/02_excercises/Übungen.qmd
         text: "Übungen zu den Einheiten"
         contents: 

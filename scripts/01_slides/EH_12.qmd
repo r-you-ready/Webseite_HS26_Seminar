@@ -413,7 +413,7 @@ Werden Voraussetzungen überprüft, müssen die Ergebnisse interpretiert und rel
 
 ## Berechnung der One-Way ANOVA in R
 
-**Wir verweden `aov_4()` aus dem Paket `afex`**
+**Wir verwenden `aov_4()` aus dem Paket `afex`**
 
 <br>
 
@@ -685,3 +685,7 @@ Die vorgesehenen MMQ-Paarvergleiche werden unabhängig von der Signifikanz des O
 ## Nun: Hands-on 6B
 
 ![](../../images/EH12_Hands_on.png){fig-align="center" width="95%"}
+
+<br>
+
+**Jetzt seid ihr dran:** Öffnet Hands-on 6B auf der Seminarwebseite und ergänzt euer bestehendes `analysis.qmd` im R-Projekt.
