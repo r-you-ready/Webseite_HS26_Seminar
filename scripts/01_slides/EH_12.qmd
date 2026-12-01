@@ -238,11 +238,11 @@ Die Variante des t-Tests hängt von unserer Forschungsfrage und unserem Studiend
 Je grösser der beobachtete Unterschied im Verhältnis zu seiner Unsicherheit ist, desto grösser ist der Betrag des t-Werts.
 
 ::: notes
-Der t-Test prüft, ob ein beobachteter Mittelwertsunterschied grösser ist, ls man aufgrund zufälliger Schwankungen erwarten würde.
+Der t-Test prüft, ob ein beobachteter Mittelwertsunterschied grösser ist, als man aufgrund zufälliger Schwankungen erwarten würde.
 
 Der t-Test setzt also den Mittelwertsunterschied ins Verhältnis zur Unsicherheit.
 
-Der p-Wert zeigt, wie plausibel ein solcher Unterschied wäre, wenn die H₀ wahr ist.
+Der p-Wert gibt an, wie wahrscheinlich unter der Nullhypothese und den Modellannahmen ein mindestens so extremes Testergebnis wie das beobachtete wäre.
 :::
 
 ------------------------------------------------------------------------
@@ -289,7 +289,7 @@ mmq_two <- dat_full |>
 +-----------------------------------------------+---------------------------------------------------------------------------------------------+
 | **Varianzhomogenität**                        | Für klassischen t-Test gleiche Populationsvarianzen angenommen (Levene-Test):               |
 |                                               |                                                                                             |
-|                                               | -   Student t-Test: `var.equal = TRUE`                                                      |
+|                                               | -   Student-t-Test: `var.equal = TRUE`                                                      |
 |                                               |                                                                                             |
 |                                               | -   Welch-t-Test: `var.equal = FALSE`                                                       |
 +-----------------------------------------------+---------------------------------------------------------------------------------------------+
@@ -388,13 +388,19 @@ Die One-Way ANOVA ist ein **Omnibus-Test (Gesamttest)**: Sie prüft, ob alle Pop
 <br>
 
 ::: {style="font-size:0.85em;"}
-| Voraussetzung | Worauf achten wir |
-|----|----|
-| **Quantitative AV** | MMQ-Skalenwert ist numerisch |
-| **Unabhängige Beobachtungen** | Beobachtungen verschiedener Personen sind unabhängig |
-| **Normalverteilungsannahme** | Fehler sind innerhalb der Gruppen annährend normalverteilt (Q-Q-Plot) |
++-----------------------------------------------+---------------------------------------------------------------------------------------------------+
+| Voraussetzung                                 | Worauf achten wir                                                                                 |
++===============================================+===================================================================================================+
+| **Quantitative AV**                           | MMQ-Skalenwert ist numerisch                                                                      |
++-----------------------------------------------+---------------------------------------------------------------------------------------------------+
+| **Unabhängige Beobachtungen**                 | Beobachtungen verschiedener Personen sind unabhängig                                              |
++-----------------------------------------------+---------------------------------------------------------------------------------------------------+
+| **Normalverteilungsannahme**                  | Fehler sind innerhalb der Gruppen annähernd normalverteilt (Q-Q-Plot)                             |
++-----------------------------------------------+---------------------------------------------------------------------------------------------------+
 | **Keine stark einflussreichen Beobachtungen** | Einzelne extreme Werte sollen Ergebnis nicht unangemessen beeinflussen (Boxplots und Einzelwerte) |
-| **Varianzhomogenität** | Klassische ANOVA setzt gleiche Populationsvarianzen voraus (Levene-Test) |
++-----------------------------------------------+---------------------------------------------------------------------------------------------------+
+| **Varianzhomogenität**                        | Klassische ANOVA setzt gleiche Populationsvarianzen voraus (Levene-Test)                          |
++-----------------------------------------------+---------------------------------------------------------------------------------------------------+
 :::
 
 <br>
@@ -407,7 +413,7 @@ Werden Voraussetzungen überprüft, müssen die Ergebnisse interpretiert und rel
 
 ## Berechnung der One-Way ANOVA in R
 
-**Unterschiedliche Funktionen können dasselbe statistische Verfahren umsetzen**
+**Wir verweden `aov_4()` aus dem Paket `afex`**
 
 <br>
 
@@ -426,9 +432,9 @@ anova_mmq <- afex::aov_4(
 
 → Between-Subjects-Faktor mit drei Stufen
 
-**Random Intercept:** `(1 | code)`
+**Personen-ID:** `(1 | code)`
 
-→ Irrelevant bei One-Way ANOVA, wird aber von der Funktion `afex` verlangt.
+→ Gibt an, welche Beobachtung zu welcher Versuchsperson gehört
 
 ------------------------------------------------------------------------
 
@@ -448,7 +454,7 @@ Die mittlere Zufriedenheit mit den eigenen Gedächtnisfähigkeiten unterscheidet
 
 <br>
 
-→ Wir wissen nun, dass nicht alle Populationsmittelwerte gleich sind. Welche Gruppen sich unterscheiden, wissen wir noch nicht!
+→ Wir finden statistische Evidenz dafür, dass nicht alle Populationsmittelwerte gleich sind. Welche Gruppen sich unterscheiden, wissen wir noch nicht!
 
 ------------------------------------------------------------------------
 
@@ -480,23 +486,23 @@ $$
 
 ## Effektstärken in R berechnen
 
-**Mit dem Package `effectsize` können Effektstärken direkt aus dem Modell berechnet werden**
+**Mit dem Package `effectsize` können verschiedene Varianten von η2 direkt aus dem Modell berechnet werden**
 
 <br>
 
-**Generalisiertes η²**
-
-```{r, echo=TRUE}
-eta_squared(anova_mmq, generalized = TRUE)
-```
-
-**Partielles η²**
-
-```{r, echo=TRUE}
-eta_squared(anova_mmq, partial = TRUE)
-```
+| Variante           | Berechnung in R                              |
+|--------------------|----------------------------------------------|
+| Klassisches η2     | `eta_squared(anova_mmq, partial = FALSE)`    |
+| Partielles η2      | `eta_squared(anova_mmq, partial = TRUE)`     |
+| Generalisiertes η2 | `eta_squared(anova_mmq, generalized = TRUE)` |
 
 In unserer einfachen One-Way ANOVA sind ungefähr 8 % der beobachteten Varianz der MMQ-Werte den Unterschieden zwischen den Feedbackgruppen zugeordnet.
+
+<br>
+
+Bei One-Way ANOVAs liefern alle drei Varianten denselben Wert. Bei komplexeren Designs können sich die Werte unterscheiden.
+
+**→** **Wählt eine Variante und dokumentiert diese im Datenanalyseplan.**
 
 ------------------------------------------------------------------------
 
@@ -672,7 +678,7 @@ Ihr haltet im Datenanalyseplan für sämtliche statistischen Untersuchungen eure
 
 <br>
 
-Die vorgesehenen MMQ-Paarvergleiche werden unabhängig von der Signifikant des Omnibus-Tests durchgeführt. Für die übrigen fünf ANOVAs werden keine zusätzlichen Paarvergleiche verlangt (ausser ihr spezifiziert dies ausdrücklich im Datenanalyseplan für signifikante ANOVAs).
+Die vorgesehenen MMQ-Paarvergleiche werden unabhängig von der Signifikanz des Omnibus-Tests durchgeführt. Für die übrigen fünf ANOVAs werden keine zusätzlichen Paarvergleiche verlangt (ausser ihr spezifiziert dies ausdrücklich im Datenanalyseplan für signifikante ANOVAs).
 
 ------------------------------------------------------------------------
 
