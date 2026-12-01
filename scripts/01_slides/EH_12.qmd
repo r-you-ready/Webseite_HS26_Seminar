@@ -1,6 +1,6 @@
 ---
-title: "R u Ready? FS2026 | Psychologie der Digitalisierung - Einheit 12"
-author: Sandra Grinschgl, Laura Hirt, Lars Schilling
+title: "R u Ready? HS2026 | Psychologie der Digitalisierung - Einheit 12"
+author: Sandra Grinschgl, Laura Hirt, Jan-Pierre Pahnke
 format: 
   revealjs:
     title-slide-attributes:
@@ -16,8 +16,7 @@ format:
     progress: true
     controls: true
     embed-resources: true
-bibliography: references.bib
-draft: true
+draft: false
 ---
 
 ```{r, echo = FALSE, message=FALSE, warning=FALSE}
@@ -25,27 +24,33 @@ draft: true
 options(scipen = 999)
 
 library(tidyverse)
-library(palmerpenguins)
-library(apaTables)
+library(afex)
+library(emmeans)
+library(effectsize)
 
-penguins <- palmerpenguins::penguins
-
-bfi_10_data <- read_delim("raw/bfi_10_data.csv", delim = ";", escape_double = FALSE, trim_ws = TRUE)
 
 dat_full <- read_csv("raw/dat_full.csv")
-
-dat_full_long <- dat_full |>
-      pivot_longer(
-        cols = c(pre1, pre4),
-        names_to = "time_rating",
-        values_to = "rating"
-      )
+dat_full <- dat_full |>
+  rename(group = group_all,
+         cvstm_sum = csvtm_sum) |>
+  mutate(
+    across(
+      c(pre1, pre2, pre3, pre4, post),
+      ~ .x * 10
+    ),
+    mmq_mean = rowMeans(across(question1:question18))
+  )
 
 dat_full <- dat_full |>
-  mutate(pre1 = pre1*10,
-         pre2 = pre2*10,
-         pre3 = pre3*10,
-         pre4 = pre4*10)
+  mutate(group = factor(group, levels = c("below", "control", "above")),
+         code = factor(code))
+
+dat_long <- dat_full |>
+      pivot_longer(
+        cols = c(pre1, pre4),
+        names_to = "timepoint",
+        values_to = "rating"
+      )
 ```
 
 ## R u Ready? Reproduzierbare Datenaufbereitung und -analyse mit R
@@ -275,7 +280,7 @@ Der p-Wert zeigt, wie plausibel ein solcher Unterschied wäre, wenn H₀ wahr is
 ### **Varianten des t-Tests**
 
 | Situation | Fragestellung | R-Funktion |
-|----|----|----|
+|------------------------|------------------------|------------------------|
 | Ein-Stichproben-t-Test | Unterscheidet sich ein Mittelwert von einem festen Vergleichswert? | `t.test(av, mu = x)` |
 | t-Test für unabhängige Stichproben | Unterscheiden sich zwei unabhängige Gruppen? –\> between-subjects Vergleich | `t.test(av ~ uv, data = dat)` |
 | Gepaarter t-Test | Unterscheiden sich zwei Messzeitpunkte derselben Personen? –\> within-subjects Vergleich | `t.test(av1, av2, paired = TRUE)` |

@@ -197,7 +197,7 @@ Sowohl die statistische Signifikanz als auch die Effekgrösse gehören zu einer 
 <br>
 
 | Frage | Worauf achten wir? |
-|------------------------------------|------------------------------------|
+|----|----|
 | Was möchten wir wissen? | Zusammenhang, Vorhersage oder Unterschied? |
 | Welche Variablen haben wir? | Numerisch oder kategorial? Welche ist die AV? |
 | Wie wurden die Daten erhoben? | Unabhängige Gruppen oder wiederholte Messungen? |
@@ -252,7 +252,7 @@ Diese Entscheidungen sollten nicht erst beim Blick auf die Ergebnisse getroffen 
 
 ::: {style="font-size:0.85em;"}
 | Forschungsfrage | Verfahren | Im Seminar |
-|----------------------------|----------------------|----------------------|
+|----|----|----|
 | Hängen zwei numerische Variablen zusammen? | Korrelation | EH11 (Training) |
 | Lässt sich eine numerische Variable vorhersagen? | Lineare Regression | EH11 (Training) |
 | Unterschieden sich zwei Gruppen bzw. Messungen? | t-Test | EH12 |
@@ -797,7 +797,7 @@ Wir sollten auch berücksichtigen, wie gross die Verbesserung ist und ob die sta
 <br>
 
 | Voraussetzung | Worauf achten wir? |
-|----------------------------|--------------------------------------------|
+|----|----|
 | Linearität | Die erwartete AV hängt linear von den Prädiktoren ab. |
 | Unabhängigkeit | Die Beobachtungen bzw. Fehler sind unabhängig. |
 | Homoskedastizität | Die Streuung der Residuen bleibt ungefähr konsistent. |
