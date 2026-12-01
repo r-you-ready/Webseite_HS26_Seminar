@@ -388,19 +388,13 @@ Die One-Way ANOVA ist ein **Omnibus-Test (Gesamttest)**: Sie prüft, ob alle Pop
 <br>
 
 ::: {style="font-size:0.85em;"}
-+-----------------------------------------------+---------------------------------------------------------------------------------------------------+
-| Voraussetzung                                 | Worauf achten wir                                                                                 |
-+===============================================+===================================================================================================+
-| **Quantitative AV**                           | MMQ-Skalenwert ist numerisch                                                                      |
-+-----------------------------------------------+---------------------------------------------------------------------------------------------------+
-| **Unabhängige Beobachtungen**                 | Beobachtungen verschiedener Personen sind unabhängig                                              |
-+-----------------------------------------------+---------------------------------------------------------------------------------------------------+
-| **Normalverteilungsannahme**                  | Fehler sind innerhalb der Gruppen annähernd normalverteilt (Q-Q-Plot)                             |
-+-----------------------------------------------+---------------------------------------------------------------------------------------------------+
+| Voraussetzung | Worauf achten wir |
+|----|----|
+| **Quantitative AV** | MMQ-Skalenwert ist numerisch |
+| **Unabhängige Beobachtungen** | Beobachtungen verschiedener Personen sind unabhängig |
+| **Normalverteilungsannahme** | Fehler sind innerhalb der Gruppen annähernd normalverteilt (Q-Q-Plot) |
 | **Keine stark einflussreichen Beobachtungen** | Einzelne extreme Werte sollen Ergebnis nicht unangemessen beeinflussen (Boxplots und Einzelwerte) |
-+-----------------------------------------------+---------------------------------------------------------------------------------------------------+
-| **Varianzhomogenität**                        | Klassische ANOVA setzt gleiche Populationsvarianzen voraus (Levene-Test)                          |
-+-----------------------------------------------+---------------------------------------------------------------------------------------------------+
+| **Varianzhomogenität** | Klassische ANOVA setzt gleiche Populationsvarianzen voraus (Levene-Test) |
 :::
 
 <br>

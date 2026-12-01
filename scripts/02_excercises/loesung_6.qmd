@@ -66,7 +66,7 @@ Ihr könnt einen Zusammenhang mit **Streudiagramm und Korrelation** untersuchen,
 ### ⏱️ Euer Weg durch die 60 Minuten
 
 | Aufgabe | Tätigkeit                                            |   Richtzeit |
-|:------------------|:---------------------------------|------------------:|
+|:--------|:-----------------------------------------------------|------------:|
 | **A0**  | Penguins-Daten aus einem R-Paket laden und prüfen    |  ca. 5 Min. |
 | **A1**  | Zusammenhang visualisieren und Korrelation berechnen | ca. 10 Min. |
 | **A2**  | Einfache Regression schätzen und grafisch darstellen | ca. 14 Min. |
@@ -386,7 +386,7 @@ anova(model_1, model_2, model_3)
 ```
 
 | Vergleich    | Zusätzlicher Prädiktor | Ergebnis                             |
-|:-----------------|:--------------------|:--------------------------------|
+|:-------------|:-----------------------|:-------------------------------------|
 | Modell 1 → 2 | Schnabeltiefe          | *F*(1, 339) ≈ **21.00**, *p* \< .001 |
 | Modell 2 → 3 | Körpermasse            | *F*(1, 338) ≈ **0.61**, *p* ≈ .435   |
 
@@ -832,7 +832,7 @@ Falls Hands-on 5B noch nicht abgeschlossen ist, vervollständigt zuerst die ben�
 Nach dieser Übung könnt ihr eine One-Way ANOVA berechnen, ein geeignetes Eta-Quadrat auswählen und berichten, das Ergebnis des Omnibus-Tests interpretieren sowie gezielte Paarvergleiche mit Cohen's *d* durchführen. Ihr könnt den Analyseablauf auf weitere abhängige Variablen übertragen und eure Entscheidungen nachvollziehbar dokumentieren.
 
 | Aufgabe | Was macht ihr? | Richtzeit |
-|:------------------|:---------------------------------|------------------:|
+|:---|:---|---:|
 | **B0** | Bestehendes Analysis-Skript und benötigte Pakete überprüfen | ca. 3 Min. |
 | **B1** | MMQ-ANOVA berechnen, Effektstärke wählen und Ergebnis interpretieren | ca. 10 Min. |
 | **B2** | Drei Paarvergleiche durchführen (**Weg A oder B**) | ca. 15 Min. |
@@ -912,7 +912,7 @@ Ein p-Wert beantwortet nicht die Frage, wie gross ein Effekt ist. Deshalb ergän
 Eta-Quadrat beschreibt den Varianzanteil, der dem untersuchten Effekt zugeordnet wird. Je nach Variante unterscheiden sich die Streuungsanteile, auf die der Effekt bezogen wird.
 
 | Effektstärkenmass | Grundidee | Argumente für `effectsize::eta_squared()` |
-|:------------------|:---------------------------------|:------------------|
+|:---|:---|:---|
 | Klassisches Eta-Quadrat ($\eta^2$) | Effektquadratsumme im Verhältnis zur gesamten Quadratsumme | `partial = FALSE` |
 | Partielles Eta-Quadrat ($\eta_p^2$) | Effektquadratsumme im Verhältnis zu Effekt- plus zugehöriger Fehlerquadratsumme | `partial = TRUE` |
 | Generalisiertes Eta-Quadrat ($\eta_G^2$) | Designabhängige Bezugsgrösse; berücksichtigt z. B. Personenunterschiede bei Messwiederholung | `generalized = TRUE` |
@@ -1001,7 +1001,7 @@ Wenn ihr Voraussetzungen überprüft, beschreibt das Vorgehen im Datenanalysepla
 Unsere MMQ-ANOVA liefert in den Originaldaten einen signifikanten Omnibus-Test. Um die Unterschiede genauer zu untersuchen, berechnen wir die drei in der Originalstudie vorgesehenen Paarvergleiche:
 
 | Vergleich | Inhaltliche Frage |
-|:-----------------------------------|:-----------------------------------|
+|:---|:---|
 | Below vs. Control | Unterscheidet sich die Below-Gruppe von der Kontrollgruppe? |
 | Below vs. Above | Unterscheiden sich die beiden Feedbackgruppen voneinander? |
 | Control vs. Above | Unterscheidet sich die Kontrollgruppe von der Above-Gruppe? |
@@ -1012,7 +1012,7 @@ Unsere MMQ-ANOVA liefert in den Originaldaten einen signifikanten Omnibus-Test. 
 Beide Wege beantworten dieselben inhaltlichen Vergleichsfragen. Sie unterscheiden sich jedoch in der Schätzung der Fehlervarianz; deshalb können die Teststatistiken und p-Werte etwas voneinander abweichen.
 
 | Weg A: Einzelne t-Tests | Weg B: Modellbasierte Paarvergleiche |
-|:-----------------------------------|:-----------------------------------|
+|:---|:---|
 | `t.test()` | `emmeans()` und `pairs()` |
 | Varianzschätzung aus den zwei jeweils verglichenen Gruppen | Gemeinsame Fehlervarianz aus allen drei Gruppen des ANOVA-Modells |
 | Entspricht dem Vorgehen in der Originalstudie | Alternative, die auf dem bestehenden ANOVA-Modell aufbaut |
@@ -1267,7 +1267,7 @@ Wir ändern nun nur die abhängige Variable. Der Faktor `group`, die Personen-ID
 ### 🧭 B4.1: Die Analysen selbstständig durchführen
 
 | Untersuchungsgegenstand | Abhängige Variable | Vorgeschlagener Modellname |
-|:-----------------------|:-----------------------|:-----------------------|
+|:---|:---|:---|
 | Öffnungen des Modellfensters | `mean_rl_all` | `anova_rl` |
 | Initial korrekt kopierte Items | `mean_e1_all` | `anova_e1` |
 | Initiale Enkodierdauer | `mean_d1_all` | `anova_d1` |
@@ -1417,7 +1417,7 @@ In den Originaldaten ist von den sechs vorgesehenen One-Way ANOVAs nur die MMQ-A
 Bevor ihr das Skript rendert, überprüft eure Entscheidungen für die spätere Abschlussarbeit. Es geht nicht darum, heute den gesamten Datenanalyseplan erneut zu erstellen, sondern darum, die heute getroffenen Entscheidungen festzuhalten und bei der Überarbeitung eures Plans zu berücksichtigen.
 
 | Entscheidung | Was muss nachvollziehbar sein? |
-|:-----------------------------------|:-----------------------------------|
+|:---|:---|
 | Statistisches Verfahren | Welche ANOVA und welche R-Funktion verwende ich? |
 | Effektstärken | Welche Eta-Quadrat-Variante und welches Cohen's *d* berichte ich? |
 | Paarvergleiche | Welche Vergleiche sind vorgesehen, welchen Weg verwende ich und wann ergänze ich allenfalls weitere? |
