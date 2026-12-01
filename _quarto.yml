@@ -88,6 +88,8 @@ website:
         contents:
           - href: scripts/04_misc/muddiest_points_1.qmd
             text: "Muddiest Points I"
+          - href: scripts/04_misc/muddiest_points_2.qmd
+            text: "Muddiest Points II"
       - href: scripts/03_faq/faq.qmd
         text: "FAQ"
         contents:
@@ -115,6 +117,9 @@ website:
             text: "Memes :)"
       - href: scripts/04_misc/leistungsnachweis.qmd
         text: "Leistungsnachweis"
+        contents:
+          - href: scripts/04_misc/checkliste_abschlussarbeit.qmd
+            text: "Checkliste Abschlussarbeit"
       - href: scripts/04_misc/about.qmd
         text: "About"
 

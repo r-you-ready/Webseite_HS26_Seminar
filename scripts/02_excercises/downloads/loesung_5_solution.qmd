@@ -5,7 +5,10 @@ filters:
 show_solutions: false
 format:
   html:
-    code-tools: false
+    code-tools:
+       source: downloads/loesung_5_solution.qmd
+       toggle: false
+       caption: "Download der Lösungsdatei"
 draft: false
 ---
 

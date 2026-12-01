@@ -2,152 +2,271 @@
 title: "Checkliste Abschlussarbeit"
 format: html
 editor: visual
-draft: true
+draft: false
 ---
 
-**Abgabe bis 14.06.2026 - 23:55**
+::: callout-important
+## Abgabe
 
-**Abgabe als ZIP-File: vorname_nachname_abschlussarbeit.zip**
+**Deadline:** Sonntag, 10. Januar 2027
 
-Für die Abschlussarbeit erhaltet ihr simulierte Daten. Diese werden den Daten des Originalpapers in den meisten Aspekten sehr ähnlich sein. Allerdings müssen einige Teile der Daten zusätzlich bereinigt werden, bevor sie ausgewertet werden können. Die folgende Checkliste soll euch dabei helfen, an alle relevanten Aspekte der Datenbereinigung zu denken.
+**Abgabe:** ZIP-Datei über ILIAS
 
-Die Datensatzaufbereitung erfolgt im *processing*-Skript. Der final aufbereitete Datensatz (*dat_full*) sowie der Long-Datensatz (*dat_long*) werden im Ordner *data/processed* gespeichert.
+**Benennung:** `vorname_nachname_abschlussarbeit.zip`
 
-## **Aspekte, die bei der Bereinigung (`processing`) beachtet werden sollten**
+Die vorgegebenen Dateinamen `processing.qmd` und `analysis.qmd` sind unverändert beizubehalten. Beide Dokumente sind zusätzlich in gerenderter Form (HTML oder PDF) einzureichen.
+:::
 
--   Haben alle Versuchspersonen (VPN) die gleiche Anzahl an Beobachtungen?
+## Ziel und Verwendung der Checkliste
 
-```         
--   Gibt es VPN mit fehlenden Werten, die ausgeschlossen werden müssen?
+Während des Semesters habt ihr sämtliche relevanten Schritte eines reproduzierbaren Datenaufbereitungs- und Analyseprozesses gemeinsam anhand der Originaldaten von Grinschgl et al. (2021) eingeübt.
 
--   Gibt es VPN doppelt im Datensatz?
-```
+In der Abschlussarbeit übertragt ihr diese Kenntnisse selbstständig auf eure **individuell simulierten Daten**.
 
--   Gibt es unmögliche Werte in den Daten, z. B. *-999*? Wie können diese Daten ersetzt und z.B. aus anderen Variablen berechnet werden?
+Die folgende Checkliste begleitet euch durch die einzelnen Arbeitsschritte und hilft euch dabei, eure Abschlussarbeit vor der Abgabe systematisch zu überprüfen.
 
--   Gibt es reverse-kodierte Fragebogenvariablen (*var_name_r*)?
+Die ausführlichen Anforderungen und Bewertungskriterien findet ihr im **Leistungsnachweis**.
 
--   Gibt es Variablen, die nicht den korrekten Datentyp haben, z. B. numerische Variablen, die als Character angezeigt werden? Schaut euch diese Variablen genau an!\
-    (Beispiel: *drei* = 3, *stimme voll und ganz zu* = höchster Wert der Likert-Skala)
+::: callout-note
+## Was ist besonders wichtig?
 
-## **Weitere vorbereitende Schritte im processed-Datensatz**
+Die Abschlussarbeit besteht nicht aus voneinander unabhängigen Einzelaufgaben. Der Datenanalyseplan, das Processing-Skript, der aufbereitete Datensatz, das Codebook und das Analysis-Skript bilden einen zusammenhängenden wissenschaftlichen Arbeitsprozess.
 
--   Mergen der 7 Einzeldatensätze
+Alle Bestandteile müssen **inhaltlich konsistent, nachvollziehbar und reproduzierbar** sein.
+:::
 
--   Droppen von redundanten Variablen
+## 1. Planung: Datenanalyseplan
 
--   Umbenennen von Variablen, die nicht im *snake_case*-Format sind
+Überarbeitet euren bereits erstellten Datenanalyseplan und passt ihn an die individuell simulierten Daten an.
 
--   Berechnung der *mmq_mean* Variable
+-   [ ] Die Datengrundlage ist korrekt beschrieben (individuell simulierte Daten).
 
--   Erstellung des Long-Datensatzes
+-   [ ] Die relevanten Forschungsfragen und Variablen sind vollständig und korrekt beschrieben.
 
--   Speichern der Daten (Wide & Long)!
+-   [ ] Die vorgesehenen Datenaufbereitungsschritte sind nachvollziehbar festgelegt.
+
+-   [ ] Sämtliche obligatorischen statistischen Analysen sind beschrieben.
+
+-   [ ] Die zu berechnenden Effektstärken, Post-hoc-Tests und Inferenzkriterien sind eindeutig festgelegt.
+
+Der Datenanalyseplan soll euch als **konkrete Anleitung für die anschliessende Umsetzung** dienen.
+
+## 2. Datenaufbereitung: `processing.qmd`
+
+### Daten einlesen und systematisch überprüfen
+
+-   [ ] Alle sieben bereitgestellten Rohdatensätze wurden eingelesen und gesichtet.
+
+-   [ ] Die Datensatzstruktur und die enthaltenen Variablen wurden mit den bereitgestellten Informationen zu den Daten abgeglichen.
+
+Überprüft anschliessend sämtliche Rohdatensätze systematisch auf mögliche Auffälligkeiten.
+
+| Prüfaspekt | Leitfrage |
+|----|----|
+| Fehlende Werte | Gibt es fehlende Werte oder vollständig leere Beobachtungen? Können fehlende Informationen rekonstruiert werden? |
+| Doppelte Beobachtungen | Gibt es mehrfach vorhandene Versuchspersonen oder redundante Zeilen? |
+| Variablennamen | Sind die Variablennamen und Personen-IDs eindeutig und konsistent? |
+| Datentypen | Liegen sämtliche Variablen im jeweils vorgesehenen Datentyp vor? |
+| Doppelte oder irrelevante Variablen | Gibt es redundante oder nicht benötigte Spalten? |
+| Wertebereiche und Skalierungen | Sind alle Werte zulässig und korrekt skaliert? |
+| Kodierung | Gibt es Items, deren Kodierung angepasst werden muss? |
+
+-   [ ] Sämtliche aufgeführten Aspekte wurden systematisch überprüft.
+-   [ ] Festgestellte Probleme wurden sachgerecht behandelt.
+-   [ ] Die gewählten Bereinigungsstrategien sind nachvollziehbar dokumentiert und begründet.
+
+::: callout-tip
+## Individuelle Fehlerquellen
+
+Nicht alle aufgeführten Probleme treten in jedem Datensatz auf. Überprüft dennoch sämtliche Aspekte systematisch.
+
+Auch wenn ihr keine Auffälligkeiten feststellt, soll im Skript nachvollziehbar sein, dass eine entsprechende Kontrolle stattgefunden hat.
+:::
+
+### Daten zusammenführen und weiter aufbereiten
+
+-   [ ] Probleme, die ein korrektes Zusammenführen verhindern, wurden vor dem Merge behoben.
+-   [ ] Die sieben Einzeldatensätze wurden korrekt zusammengeführt.
+-   [ ] Die Anzahl Beobachtungen, die eindeutigen Personen-IDs und die Gruppenzuordnungen wurden überprüft.
+-   [ ] Alle für die Analysen benötigten neuen Variablen wurden berechnet.
+-   [ ] Der Datensatz im Long-Format wurde erstellt.
+-   [ ] Die final aufbereiteten Datensätze wurden nochmals überprüft.
+
+### Daten exportieren
+
+-   [ ] Der vollständig aufbereitete Datensatz (`dat_full`) wurde exportiert.
+-   [ ] Der Datensatz im Long-Format wurde exportiert.
+-   [ ] Beide Datensätze befinden sich im Ordner `data/processed/`.
+-   [ ] Die sieben Rohdatensätze im Ordner `data/raw/` sind unverändert geblieben.
+
+Sämtliche Bereinigungen, Transformationen und Exporte erfolgen **reproduzierbar über das Processing-Skript** und nicht durch manuelle Änderungen an den Datendateien.
+
+## 3. Datendokumentation: Codebook
+
+Passt euer bereits erstelltes Codebook an den vollständig aufbereiteten und zusammengeführten Datensatz (`dat_full`) an.
+
+-   [ ] Die Datengrundlage ist korrekt beschrieben.
+-   [ ] Sämtliche im aufbereiteten Datensatz enthaltenen Variablen sind dokumentiert.
+-   [ ] Variablennamen, Variablentypen, Kodierungen und theoretischen Wertebereiche sind korrekt angegeben.
+-   [ ] Relevante Kodierungen und Transformationen sind berücksichtigt.
+-   [ ] Neu berechnete Variablen und deren Berechnungsgrundlagen sind dokumentiert.
+-   [ ] Das Codebook stimmt vollständig mit dem tatsächlich exportierten Datensatz überein.
+-   [ ] Transformationen und Bereinigungsschritte sind nachvollziehbar kommentiert.
+
+## 4. Statistische Analysen: `analysis.qmd`
+
+### Vorbereitung
+
+-   [ ] Die im Processing-Skript erzeugten Datensätze wurden eingelesen.
+-   [ ] Analysespezifische Vorbereitungen wurden vorgenommen (z.B. Umwandlung relevanter Variablen in Faktoren).
+
+### Obligatorische Analysen
+
+Überprüft, ob ihr sämtliche folgenden Analysen durchgeführt und die entsprechenden Effektstärken berechnet habt.
+
+| Erledigt | Analyse | Untersuchungsgegenstand | Effektstärken |
+|:--:|----|----|----|
+| ☐ | Deskriptive Statistik | Mittelwerte und Standardabweichungen entsprechend Tabelle 1 | – |
+| ☐ | 2 × 3 Mixed ANOVA | Subjektive Leistungseinschätzungen (`pre1`, `pre4`), inklusive Post-hoc-t-Tests | η², Cohen's d |
+| ☐ | One-Way ANOVA | Öffnungen des Modellfensters | η² |
+| ☐ | One-Way ANOVA | Initial korrekt kopierte Items | η² |
+| ☐ | One-Way ANOVA | Initiale Enkodierdauer | η² |
+| ☐ | One-Way ANOVA | Trial Duration | η² |
+| ☐ | One-Way ANOVA | MMQ, inklusive Post-hoc-t-Tests | η², Cohen's d |
+| ☐ | One-Way ANOVA | Arbeitsgedächtnisleistung (Feature Switch Detection Task) | η² |
+
+::: callout-important
+## Post-hoc-Tests und Effektstärken
+
+Die vorgesehenen Post-hoc-t-Tests der Mixed ANOVA und der MMQ-ANOVA sind auch dann durchzuführen, wenn die jeweilige ANOVA in euren simulierten Daten nicht signifikant ausfällt.
+
+Für die übrigen ANOVAs werden keine zusätzlichen Post-hoc-Tests verlangt.
+
+Achtet darauf, dass die berechneten Effektstärken mit den im Datenanalyseplan beschriebenen Effektstärken übereinstimmen. Gebt insbesondere eindeutig an, welche Variante von Eta-Quadrat ihr verwendet.
+:::
+
+### Prüfung statistischer Voraussetzungen (optional)
+
+Da in der Originalstudie keine systematischen Voraussetzungsprüfungen berichtet werden, ist eine formale Prüfung der statistischen Voraussetzungen **nicht obligatorisch**.
+
+Falls ihr euch für eine Prüfung entscheidet:
+
+-   [ ] Das Vorgehen ist im Datenanalyseplan beschrieben.
+-   [ ] Die Prüfungen wurden im Analysis-Skript durchgeführt und interpretiert.
+-   [ ] Auf festgestellte Voraussetzungsverletzungen wurde sachgerecht reagiert.
+
+### Berichterstattung und Interpretation
+
+-   [ ] Die relevanten statistischen Kennwerte und Effektstärken wurden berichtet.
+-   [ ] Sämtliche Ergebnisse wurden inhaltlich interpretiert.
+-   [ ] Die Interpretation entspricht den tatsächlich erhaltenen Ergebnissen.
+
+::: callout-note
+## Müssen meine Ergebnisse der Originalstudie entsprechen?
+
+**Nein.** Eure individuell simulierten Daten orientieren sich an den statistischen Eigenschaften der Originaldaten, stellen jedoch neue Stichproben dar.
+
+Unterschiede in Mittelwerten, Standardabweichungen, Effektstärken und statistischen Signifikanzentscheidungen sind deshalb zu erwarten.
+
+Ein in der Originalstudie signifikanter Effekt kann in euren Daten nicht signifikant ausfallen - oder umgekehrt.
+
+Überprüft eure Ergebnisse dennoch kritisch auf ihre inhaltliche und statistische Plausibilität.
+
+Entscheidend ist nicht, ob eure Ergebnisse exakt mit der Originalstudie übereinstimmen, sondern ob ihr eure eigenen Daten sachgerecht analysiert und die erhaltenen Ergebnisse korrekt interpretiert.
+:::
+
+### Abbildung erstellen und exportieren
+
+-   [ ] Eine anhand der bereitgestellten Daten reproduzierbare Abbildung aus Grinschgl et al. (2021) wurde ausgewählt.
+-   [ ] Die Abbildung wurde anhand der eigenen aufbereiteten Daten im Analysis-Skript erstellt.
+-   [ ] Die Abbildung ist vollständig, verständlich beschriftet und übersichtlich gestaltet.
+-   [ ] Die Abbildung erscheint im gerenderten Analysis-Dokument.
+-   [ ] Die Abbildung wurde reproduzierbar als separate Grafikdatei exportiert.
+
+**Speicherort: `data/outputs/plots/`**
+
+## 5. Konsistenz und Reproduzierbarkeit
+
+### Stimmen alle Bestandteile überein?
+
+Überprüft eure Abschlussarbeit nochmals als zusammenhängendes Projekt.
+
+| Vergleich | Kontrollfrage |
+|----|----|
+| Datenanalyseplan ↔ Processing | Wurden die beschriebenen Datenaufbereitungsschritte tatsächlich umgesetzt? |
+| Datenanalyseplan ↔ Analysis | Wurden die beschriebenen Analysen, Post-hoc-Tests und Effektstärken tatsächlich berechnet? |
+| Codebook ↔ Datensatz | Entsprechen die dokumentierten Variablen dem final aufbereiteten Datensatz? |
+| Processing ↔ Analysis | Basieren die Analysen auf den im Processing-Skript erzeugten Datensätzen? |
+| Analysis ↔ Ergebnisdarstellung | Stimmen die berichteten Kennwerte, Interpretationen und die Abbildung mit den tatsächlich berechneten Ergebnissen überein? |
+
+-   [ ] Alle Bestandteile wurden auf inhaltliche Konsistenz überprüft.
+-   [ ] Allfällige Abweichungen vom ursprünglich geplanten Vorgehen sind transparent dokumentiert und begründet.
+
+### Ist das gesamte Projekt reproduzierbar?
+
+-   [ ] Alle Dateipfade sind relativ und nicht computerspezifisch.
+-   [ ] Der Code kann ohne manuelle Anpassungen ausgeführt werden.
+-   [ ] Beide Quarto-Dokumente rendern vollständig und ohne Ausführungsfehler.
+-   [ ] Relevante Warnmeldungen werden überprüft und nachvollziehbar eingeordnet.
+-   [ ] Beide gerenderten Dokumente enthalten eine Session Info (`sessionInfo()`).
+-   [ ] Die aufbereiteten Datensätze und die Abbildung werden durch die Skripte reproduzierbar erzeugt.
+
+::: callout-tip
+## Der finale Reproduzierbarkeitstest
+
+Startet vor der Abgabe eine neue R-Sitzung und rendert zunächst `processing.qmd` und anschliessend `analysis.qmd`.
+
+Überprüft, ob beide Dokumente fehlerfrei rendern und sämtliche benötigten Datendateien sowie die Abbildung korrekt erzeugt werden.
+:::
+
+## 6. Abschliessende Abgabekontrolle
+
+### Vollständigkeit und Ordnerstruktur
+
+Die vorgegebene Projektstruktur ist beizubehalten.
+
+| Speicherort | Erwarteter Inhalt |
+|----|----|
+| `data/raw/` | Sieben unveränderte Rohdatensätze |
+| `data/processed/` | Aufbereiteter Datensatz im Wide- und Long-Format |
+| `data/outputs/plots/` | Exportierte Abbildung |
+| `data/` | Überarbeitetes Codebook |
+| `preregistration/` | Überarbeiteter Datenanalyseplan |
+| `code/` | `processing.qmd`, `analysis.qmd` und beide gerenderten Dokumente |
+
+Die übrigen bereitgestellten Projektordner, Begleitdokumente und die RStudio-Projektdatei sind beizubehalten.
+
+### Formelle und organisatorische Kontrolle
+
+-   [ ] Sämtliche geforderten Bestandteile sind vollständig vorhanden.
+-   [ ] Die Dokumente sind übersichtlich und logisch strukturiert.
+-   [ ] Relevante Arbeitsschritte und Entscheidungen sind nachvollziehbar erläutert.
+-   [ ] Die statistischen Ergebnisse sind wissenschaftlich angemessen berichtet (Orientierung an APA 7).
+-   [ ] Die formellen Vorgaben des Leistungsnachweises wurden berücksichtigt.
+-   [ ] Nicht relevante Übungsinhalte und redundante Codeabschnitte wurden entfernt.
+-   [ ] Die Eigenständigkeit der Arbeit ist gewährleistet.
+-   [ ] Die ZIP-Datei enthält das vollständige RStudio-Projekt.
+-   [ ] Die ZIP-Datei ist korrekt benannt und lässt sich entpacken.
 
 ------------------------------------------------------------------------
 
-## Im Analyseskript (`analysis`) werden
+::: callout-note
+## Was steht bei der Bewertung im Vordergrund?
 
--   Nötige Vorbereitungen gemacht, die nicht zum processing gehören (z.B. Faktoren setzen)
+Wir erwarten keine perfekte Kopie der Originalstudie und auch keinen bestimmten R-Code.
 
--   Die Analysen aus dem Datenanlyseplan durchgeführt!
+Entscheidend ist, dass ihr euch selbstständig und reflektiert mit euren Daten auseinandersetzt, fachlich sinnvolle Entscheidungen trefft und diese nachvollziehbar dokumentiert.
 
-    -   Deskriptive Statistik (M & SD) berechnen so wie in Table 1 (siehe Grinschgl et al., 2021)
+Besonders wichtig sind:
 
-    -   2x3 mixed ANOVA für subj. Leistungseinschätzungen mit post-hoc t-Tests, inkl.Effektstärken (η2 und Cohen’s d)
+-   **Vollständigkeit**
+-   **Inhaltliche Konsistenz**
+-   **Fachliche Qualität**
+-   **Reproduzierbarkeit**
+-   **Nachvollziehbarkeit und Reflexion**
+-   **Wissenschaftlich angemessene Darstellung**
 
-    -   One-Way ANOVA für jede Offloading Variable (3x), inkl. Effektstärke (η2)
+Nutzt die Abschlussarbeit als Gelegenheit, die im Seminar erworbenen Kenntnisse selbstständig anzuwenden und zu festigen.
 
-    -   One-Way ANOVA für Trial Duration in Pattern Copy Task, inkl. Effektstärke (η2)
-
-    -   One-Way ANOVA für MMQ mit post-hoc t-Tests, inkl. Effektstärken (η2 und Cohen’sd)
-
-    -   One-Way ANOVA für Arbeitsgedächtnisleistung im Feature Switch Detection Task,inkl. Effektstärke (η2)
-
-    -   1 Tabelle oder 1 Abbildung nach Wahl erstellen
-
-    -   Optional: Testen der Voraussetzungen bei jeder Analyse – wenn diese gemacht wird, soll es auch im Datenanalyseplan beschrieben werden und die Analysen bei Voraussetzungsverletzungen entsprechend angepasst werden.
-
-**Post-hoc-t-Tests werden nur für die 2x3-ANOVA und die MMQ-ANOVA erwartet. Sollte eine weitere ANOVA zufällig signifikante Werte aufweisen, werden hierfür keine Post-hoc-t-Tests verlangt.**
-
-------------------------------------------------------------------------
-
-## **Dinge, die im Datenanalyseplan angepasst werden müssen:**
-
--   Data Collection Procedures
-
--   Missing Data
-
--   Unit of Analyses/Data Exclusion
-
-## **Dinge, die im Codebook angepasst werden müssen:**
-
--   Coding of item → reverse-kodierte Items
-
--   Coding of Missing Data (falls vorhanden)
-
--   1stes Blatt: Data Collection Procedures → *Simulierte Daten.*
-
-------------------------------------------------------------------------
-
-## **Ordnerstruktur für die Abgabe**
-
-Die (für unser Seminar leicht abgeänderte) Psych-DS-Struktur wird eingehalten. Das bedeutet:
-
--   Daten im Ordner `data`.
-
-```         
--   Rohdaten in `data/raw` (werden nicht verändert).
-
--   Aufbereitete Daten (`dat_full`) in `data/processed`
-```
-
--   Analyseskripte (processing und analysis) im Ordner `code`
-
--   Gerenderte Analyseskripte (html) ebenfalls im Ordner `code`
-
--   Datenanalyseplan im Ordner `preregistration`
-
--   Codebook im Ordner `data`
-
-------------------------------------------------------------------------
-
-## **Self-Check: Wie sehen plausible Ergebnisse aus?**
-
-Die grundsätzliche Struktur der Daten sollte sehr ähnlich zu den Originaldaten sein.
-
--   Beispiel aus einem simulierten Datensatz vs Originaldaten
-
-Die Ergebnisse bewegen sich alle in einem ähnlichen Rahmen wie die Daten aus der Originalstudie.
-
-**Originale Ergebnisse**
-
-![](../../images/EH_12/original_results_1.png){fig-align="center"}
-
-**Simulierter Datensatz**
-
-![](../../images/EH_12/possible_results_2.png){fig-align="center"}
-
-Dementsprechend werden auch die Effekte der Analysen ähnlich ausfallen:
-
-![](../../images/EH_12/possible_results_3.png){fig-align="center"}
-
-## **Zu erwartende Abweichungen der Ergebnisse von der Originalstudie:**
-
--   Zufällig signifikante Effekte, die in der Originalstudie nicht signifikant waren, sind möglich. In der Originalstudie zeigte diese Variable keinen signifikanten Effekt. Post-hoc-t-Tests werden hierfür jedoch nicht erwartet.
-
-![](../../images/EH_12/possible_results_sig.png)
-
--   Einzelne Werte werden sich unterscheiden! Deskriptiva, Effektgrössen usw. werden sich unterscheiden! Eta2 sind hier grösser als in der Originalstudie.
-
-![](../../images/EH_12/possible_results_4.png){fig-align="center"}
-
--   Deskriptiva: Unterschiede in den Means und SDs!
-
-![](../../images/EH_12/possible_results.png){fig-align="center"}
-
-**Unplausible Resultate**
-
-Ergebnisse die ein komplett anderes Gesamtbild hinterlassen sind nicht zu erwarten!
-
-![](../../images/EH_12/unpluaisble_results.png){fig-align="center"}
+Bei Fragen oder Unsicherheiten dürft ihr euch gerne bei uns melden.
+:::
