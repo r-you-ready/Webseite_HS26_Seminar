@@ -57,7 +57,7 @@ Ihr könnt einen Zusammenhang mit **Streudiagramm und Korrelation** untersuchen,
 ### ⏱️ Euer Weg durch die 60 Minuten
 
 | Aufgabe | Tätigkeit                                            |   Richtzeit |
-|:--------|:-----------------------------------------------------|------------:|
+|:------------------|:---------------------------------|------------------:|
 | **A0**  | Penguins-Daten aus einem R-Paket laden und prüfen    |  ca. 5 Min. |
 | **A1**  | Zusammenhang visualisieren und Korrelation berechnen | ca. 10 Min. |
 | **A2**  | Einfache Regression schätzen und grafisch darstellen | ca. 14 Min. |
@@ -377,7 +377,7 @@ anova(model_1, model_2, model_3)
 ```
 
 | Vergleich    | Zusätzlicher Prädiktor | Ergebnis                             |
-|:-------------|:-----------------------|:-------------------------------------|
+|:-----------------|:--------------------|:--------------------------------|
 | Modell 1 → 2 | Schnabeltiefe          | *F*(1, 339) ≈ **21.00**, *p* \< .001 |
 | Modell 2 → 3 | Körpermasse            | *F*(1, 338) ≈ **0.61**, *p* ≈ .435   |
 
@@ -753,3 +753,682 @@ Dieses Phänomen wird als **Simpson-Paradoxon** bezeichnet.
 Ihr habt mit demselben Datensatz **Zusammenhänge visualisiert, eine Korrelation berechnet, lineare Regressionsmodelle schrittweise erweitert, Modellvergleiche durchgeführt und erste Modellannahmen geprüft**. Entscheidend ist nicht nur der korrekte R-Code, sondern dass ihr die Ergebnisse **in eigenen Worten erklären** könnt.
 
 **Ausblick:** In EH12 kehren wir zu unserem Forschungsprojekt zurück. Dort untersuchen wir **Gruppenunterschiede** mit t-Tests und One-Way ANOVAs und ergänzen die verpflichtenden Analysen in `code/analysis.qmd`.
+
+------------------------------------------------------------------------
+
+# Teil 2: Gruppenunterschiede in unserem Forschungsprojekt
+
+```{r, echo = FALSE, message=FALSE, warning=FALSE}
+
+options(scipen = 999)
+
+library(tidyverse)
+library(afex)
+library(emmeans)
+library(effectsize)
+
+# dat_full aufbereiten
+dat_full <- read_csv("raw/dat_full.csv")
+dat_full <- dat_full |>
+  rename(group = group_all,
+         cvstm_sum = csvtm_sum) |>
+  mutate(
+    across(
+      c(pre1, pre2, pre3, pre4, post),
+      ~ .x * 10
+    ),
+    mmq_mean = rowMeans(across(question1:question18))
+  )
+
+dat_full <- dat_full |>
+  mutate(group = factor(group, levels = c("below", "control", "above")),
+         code = factor(code))
+
+dat_long <- dat_full |>
+      pivot_longer(
+        cols = c(pre1, pre4),
+        names_to = "timepoint",
+        values_to = "rating"
+      )
+
+# dat_long aufbereiten
+dat_long <- dat_long |>
+  mutate(group = as.factor(group),
+         timepoint = factor(timepoint, levels = c("pre1", "pre4")),
+         code = as.factor(code))
+```
+
+*Bearbeitung nach EH12*
+
+## 🧭 Wo befinden wir uns?
+
+**Projektphase: ANALYSIEREN – Hypothesen testen und Ergebnisse interpretieren**
+
+In Hands-on 5B habt ihr die ersten Ergebnisse unseres Forschungsprojekts beschrieben und visualisiert. Nach dem Trainingslabor zu Korrelationen und Regressionen kehren wir nun zu den **Originaldaten der Studie von Grinschgl et al. (2021)** zurück.
+
+Heute (und in EH13) ergänzt ihr die sechs vorgesehenen One-Way ANOVAs in eurem Analysis-Skript. Wir beginnen mit dem MMQ: An diesem Beispiel lernt ihr den vollständigen Ablauf einer ANOVA mit Effektstärke und Paarvergleichen kennen. Anschliessend übertragt ihr dieses Vorgehen auf fünf weitere AVs.
+
+::: callout-important
+## Arbeitsort: Grinschgl-R-Projekt → `code/analysis.qmd`
+
+Öffnet zuerst **`ryouready.Rproj`** und anschliessend euer bestehendes `code/analysis.qmd` in RStudio. Arbeitet unter **Inferenzstatistische Analysen → One-Way ANOVAs** (bzw. in eurem entsprechenden Abschnitt).
+
+Die Datenimporte, Faktoren und deskriptiven Auswertungen aus Hands-on 5B bleiben bestehen. Für diese Übung verwendet ihr ausschliesslich den bereits aufbereiteten Wide-Datensatz `dat_full`. Ihr benötigt **keinen neuen Datensatz und kein separates Quarto-Dokument**.
+
+Falls Hands-on 5B noch nicht abgeschlossen ist, vervollständigt zuerst die benötigten Schritte. Falls die aufbereiteten Dateien fehlen oder fehlerhaft sind, korrigiert und rendert zunächst `processing.qmd`.
+:::
+
+## 🎯 Lernziele und Zeitplan
+
+Nach dieser Übung könnt ihr eine One-Way ANOVA berechnen, ein geeignetes Eta-Quadrat auswählen und berichten, das Ergebnis des Omnibus-Tests interpretieren sowie gezielte Paarvergleiche mit Cohen's *d* durchführen. Ihr könnt den Analyseablauf auf weitere abhängige Variablen übertragen und eure Entscheidungen nachvollziehbar dokumentieren.
+
+| Aufgabe | Was macht ihr? | Richtzeit |
+|:------------------|:---------------------------------|------------------:|
+| **B0** | Bestehendes Analysis-Skript und benötigte Pakete überprüfen | ca. 3 Min. |
+| **B1** | MMQ-ANOVA berechnen, Effektstärke wählen und Ergebnis interpretieren | ca. 10 Min. |
+| **B2** | Drei Paarvergleiche durchführen (**Weg A oder B**) | ca. 15 Min. |
+| **B3** | Cohen's *d* berechnen und die Paarvergleiche interpretieren | ca. 5 Min. |
+| **B4** | Die fünf weiteren One-Way ANOVAs durchführen und interpretieren | ca. 20 Min. |
+| **B5** | Analysis-Skript überprüfen und rendern | ca. 5 Min. |
+
+**So arbeitet ihr:** Versucht die Aufgaben zunächst selbstständig. Bei Bedarf helfen euch die aufklappbaren **Tipps** sowie die Folien aus EH12. Ergänzt R-Code in ausführbaren R-Code-Chunks und schreibt eure Erklärungen und Ergebnisinterpretationen als normalen Quarto-Text ausserhalb der Chunks. Die Zeitangaben dienen der Orientierung.
+
+------------------------------------------------------------------------
+
+## B0: Im bestehenden Analysis-Skript weiterarbeiten
+
+### 🧭 B0.1: Kurz überprüfen, ob alles bereit ist
+
+Die Daten und Faktoren habt ihr bereits in Hands-on 5B vorbereitet. Führt die bisherigen Chunks bis zu euren deskriptiven Auswertungen aus und überprüft kurz:
+
+-   `dat_full` enthält 159 Personen (je eine Zeile pro Person) und 37 Spalten.
+
+-   `group` liegt als Faktor vor.
+
+-   `mmq_mean` ist numerisch.
+
+-   Die benötigten Pakete `afex` und `effectsize` sind installiert und geladen. Für den modellbasierten Weg der Paarvergleiche (Weg B) benötigt ihr zusätzlich `emmeans`.
+
+Ergänzt bei Bedarf eure **Dependencies**. Legt unter der bestehenden Überschrift **One-Way ANOVAs** eine Unterüberschrift für die MMQ-Analyse an. Später könnt ihr für jede weitere Analyse eine eigene Unterüberschrift ergänzen.
+
+::: {.callout-tip collapse="true" title="Tipp B0.1: Daten und Pakete überprüfen"}
+Für die kurze Kontrolle eignen sich `dim()`, `table()`, `is.factor()`, `is.numeric()` und `anyDuplicated()`. Falls ein Paket fehlt, installiert es einmalig über die Konsole (`install.packages("Paketname")`), nicht in einem beim Rendern ausgeführten Chunk.
+:::
+
+**Wichtig:** Die bestehende Gliederung und die bereits vorgenommenen Faktor-Konvertierungen müssen nicht nochmals erstellt werden. Die Reihenfolge eurer Faktorstufen darf von derjenigen auf den Folien abweichen. Sie beeinflusst die Richtung späterer Paarvergleiche, nicht den Omnibus-Test.
+
+------------------------------------------------------------------------
+
+## B1: Unsere erste One-Way ANOVA – MMQ
+
+**Arbeitsort:** `analysis.qmd` → One-Way ANOVAs → MMQ.
+
+**Forschungsfrage:** *Unterscheiden sich die drei Feedbackgruppen hinsichtlich ihrer Zufriedenheit mit den eigenen Gedächtnisfähigkeiten?*
+
+Erinnert euch an Abbildung 4 aus Hands-on 5B: Die Below-Gruppe weist einen niedrigeren MMQ-Mittelwert auf als die anderen beiden Gruppen. Nun prüfen wir, ob der Faktor Feedbackgruppe insgesamt einen statistisch signifikanten Effekt auf den MMQ-Wert zeigt.
+
+### 🧭 B1.1: Die One-Way ANOVA berechnen
+
+1.  Überlegt, welche Variable die abhängige Variable (AV) ist, welcher Faktor untersucht wird und welche Variable die einzelnen Personen identifiziert.
+2.  Berechnet mit `afex::aov_4()` eine One-Way ANOVA. Verwendet alle drei Feedbackgruppen aus `dat_full` und speichert das Modell als `anova_mmq`.
+3.  Lasst euch mit `summary()` die ANOVA-Tabelle ausgeben und identifiziert den F-Wert, beide Freiheitsgrade und den p-Wert.
+
+**Wichtig:** Der t-Test aus EH12 dient uns als Grundlage für die späteren Paarvergleiche; er wird hier nicht als separate Analyse wiederholt.
+
+::: {.callout-tip collapse="true" title="Tipp B1.1: Die Formelschreibweise"}
+Die allgemeine Struktur lautet `aov_4(AV ~ Faktor + (1 | Personen-ID), data = ...)`. Links von `~` steht die AV; rechts stehen der untersuchte Between-Subjects-Faktor und die Personen-ID. `(1 | code)` kennzeichnet in `afex` die Zugehörigkeit einer Beobachtung zu einer Person.
+
+Schaut bei Bedarf auf die Folie **«Berechnung der One-Way ANOVA in R»** aus EH12.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung B1.1"}
+```{r, echo=TRUE}
+anova_mmq <- afex::aov_4(
+  mmq_mean ~ group + (1 | code),
+  data = dat_full
+)
+
+summary(anova_mmq)
+```
+
+`mmq_mean` ist die AV, `group` der Between-Subjects-Faktor mir drei Stufen und `code` die Personen-ID. In den Originaldaten ergeben sich 2 Zähler- und 156 Nennerfreiheitsgrade, ein F-Wert von ca. 7.080 und ein p-Wert von ca. 0.0011. Die ANOVA-Tabelle von `afex` enthält standardmässig auch generalisiertes Eta-Quadrat (`ges`), sofern diese Voreinstellung nicht geändert wurde.
+:::
+::::
+
+### 🧭 B1.2: Eine Effektstärke auswählen und berechnen
+
+Ein p-Wert beantwortet nicht die Frage, wie gross ein Effekt ist. Deshalb ergänzen wir die ANOVA um eine Effektstärke.
+
+Eta-Quadrat beschreibt den Varianzanteil, der dem untersuchten Effekt zugeordnet wird. Je nach Variante unterscheiden sich die Streuungsanteile, auf die der Effekt bezogen wird.
+
+| Effektstärkenmass | Grundidee | Argumente für `effectsize::eta_squared()` |
+|:------------------|:---------------------------------|:------------------|
+| Klassisches Eta-Quadrat ($\eta^2$) | Effektquadratsumme im Verhältnis zur gesamten Quadratsumme | `partial = FALSE` |
+| Partielles Eta-Quadrat ($\eta_p^2$) | Effektquadratsumme im Verhältnis zu Effekt- plus zugehöriger Fehlerquadratsumme | `partial = TRUE` |
+| Generalisiertes Eta-Quadrat ($\eta_G^2$) | Designabhängige Bezugsgrösse; berücksichtigt z. B. Personenunterschiede bei Messwiederholung | `generalized = TRUE` |
+
+Bei unserer einfachen One-Way ANOVA mit einem experimentellen Gruppenfaktor ergeben alle drei Varianten denselben Zahlenwert. Bei komplexeren Designs wie der Mixed ANOVA können sich die Werte unterscheiden.
+
+**Bezug zur Originalstudie:** Grinschgl et al. (2021, S. 2662) geben für die MMQ-ANOVA $\eta^2 = .08$ an. Sie verwenden die Bezeichnung des klassischen Eta-Quadrats, spezifizieren die genaue Variante im Artikel aber nicht ausdrücklich. Für die One-Way ANOVA spielt diese Unterscheidung numerisch keine Rolle.
+
+**Eure Aufgabe:**
+
+1.  Entscheidet euch für **eine** der drei Eta-Quadrat-Varianten. Die Wahl ist euch für die Abschlussarbeit freigestellt; es müssen nicht alle drei berechnet werden.
+
+2.  Berechnet das gewählte Mass anhand von `anova_mmq` oder entnehmt es der ANOVA-Tabelle, wenn dort bereits genau diese Variante ausgegeben wird.
+
+3.  Notiert die gewählte Variante eindeutig im Analysis-Skript und haltet die Entscheidung im Datenanalyseplan für die Abschlussarbeit fest. Verwendet für die weiteren fünf One-Way ANOVAs dieselbe Variante.
+
+::: {.callout-tip collapse="true" title="Tipp B1.2: Effektstärken direkt aus dem Modell"}
+Die Funktion `effectsize::eta_squared()` benötigt das bereits gespeicherte Modell als erstes Argument. Die Tabelle oben zeigt euch, mit welchem zusätzlichen Argument ihr die gewünschte Variante auswählt.
+
+Wenn ihr generalisiertes Eta-Quadrat gewählt habt, könnt ihr `ges` direkt aus der ANOVA-Tabelle verwenden (sofern die Standard-Voreinstellung nicht geändert wurde). Eine zusätzliche Berechnung ist in diesem Fall nicht nötig.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung B1.2"}
+**Beispielhafte Wahl: klassisches Eta-Quadrat**
+
+```{r, echo=TRUE}
+eta_mmq <- effectsize::eta_squared(anova_mmq, partial = FALSE)
+eta_mmq
+```
+
+Alternativ (jeweils anstelle des obigen Aufrufs):
+
+```{r, echo=TRUE}
+# Partielles Eta-Quadrat
+eta_mmq <- effectsize::eta_squared(anova_mmq, partial = TRUE)
+eta_mmq
+```
+
+```{r, echo=TRUE}
+# Generalisiertes Eta-Quadrat
+eta_mmq <- effectsize::eta_squared(anova_mmq, generalized = TRUE)
+eta_mmq
+```
+
+Das gewählte Mass beträgt in diesem einfachen Design ca. .083. Es genügt, einen dieser Lösungswege zu übernehmen und die Variante eindeutig zu benennen. Weitere Angaben im Output (z. B. Konfidenzintervalle) können die Ergebnisdarstellung ergänzen.
+:::
+::::
+
+### 🧭 B1.3: Den Omnibus-Test und die Effektstärke interpretieren
+
+Schreibt direkt unterhalb eurer Ergebnisse eine kurze, zusammenhängende Interpretation in eigenen Worten. Beantwortet dabei folgende Fragen:
+
+-   Ist der Effekt der Feedbackgruppe bei einem Signifikanzniveau von $\alpha = .05$ statistisch signifikant? Welche Nullhypothese wird geprüft?
+-   Wie berichtet ihr F-Wert, Freiheitsgrade, p-Wert und das gewählte Eta-Quadrat wissenschaftlich angemessen?
+-   Was bedeutet die Effektstärke inhaltlich für die MMQ-Werte? Wissen wir bereits, welche konkreten Gruppen sich unterscheiden?
+
+::: {.callout-tip collapse="true" title="Tipp B1.3: Was beantwortet der Omnibus-Test?"}
+Die Nullhypothese lautet, dass alle drei Populationsmittelwerte gleich sind. Ein signifikanter Omnibus-Test liefert Evidenz dafür, dass nicht alle gleich sind; daraus folgt noch nicht, dass sämtliche Gruppenpaare unterschiedlich sind.
+
+Eta-Quadrat ist in diesem Design der Anteil der beobachteten Gesamtvarianz, der den Gruppenunterschieden zugeordnet wird. Multipliziert den Wert mit 100, wenn ihr ihn als Prozentanteil ausdrücken möchtet. Konventionelle Orientierungswerte (ca. .01, .06 und .14) sind lediglich grobe Anhaltspunkte.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung B1.3"}
+Die einfaktorielle Varianzanalyse zeigt einen statistisch signifikanten Effekt der Feedbackgruppe auf die Zufriedenheit mit den eigenen Gedächtnisfähigkeiten, *F*(2, 156) = 7.08, *p* = .001, $\eta^2 = .083$. Rund 8.3 % der beobachteten Varianz der MMQ-Werte sind den Unterschieden zwischen den Feedbackgruppen zugeordnet. Dies entspricht nach den konventionellen Richtwerten ungefähr einem mittleren Effekt. Der Omnibus-Test liefert Evidenz dafür, dass nicht alle Populationsmittelwerte gleich sind. Welche Gruppen sich konkret unterscheiden, wird mit den anschliessenden Paarvergleichen untersucht.
+
+Falls ihr partielles oder generalisiertes Eta-Quadrat gewählt habt, passt die Bezeichnung und das Symbol entsprechend an ($\eta_p^2$ bzw. $\eta_G^2$).
+:::
+::::
+
+::: {.callout-note collapse="true" title="Zusatz: Wie gehen wir mit den statistischen Voraussetzungen um?"}
+Eine formale Voraussetzungsprüfung ist für die Abschlussarbeit **optional**, da in der Originalstudie keine systematischen Prüfungen berichtet werden. Die Beispiele in dieser Übung orientieren sich an der klassischen ANOVA der Originalstudie.
+
+Wenn ihr Voraussetzungen überprüft, beschreibt das Vorgehen im Datenanalyseplan, dokumentiert und interpretiert die Ergebnisse im Analysis-Skript und reagiert angemessen auf festgestellte relevante Verletzungen (z. B. alternative Analyse oder begründete Einschränkung der Interpretation). Achtet dabei darauf, dass auch die weiterführenden Vergleiche und Effektstärken zum gewählten Verfahren passen. Die Prüfung ist kein zusätzlicher Pflichtschritt dieser Übung.
+:::
+
+**Checkpoint B1:** Euer Skript enthält eine MMQ-ANOVA, eine eindeutig benannte Variante von Eta-Quadrat und eine schriftliche Interpretation des Omnibus-Tests.
+
+------------------------------------------------------------------------
+
+## B2: Welche Feedbackgruppen unterscheiden sich konkret? {#b2-paarvergleiche}
+
+**Arbeitsort:** `analysis.qmd` → One-Way ANOVAs → MMQ → Paarvergleiche.
+
+Unsere MMQ-ANOVA liefert in den Originaldaten einen signifikanten Omnibus-Test. Um die Unterschiede genauer zu untersuchen, berechnen wir die drei in der Originalstudie vorgesehenen Paarvergleiche:
+
+| Vergleich | Inhaltliche Frage |
+|:-----------------------------------|:-----------------------------------|
+| Below vs. Control | Unterscheidet sich die Below-Gruppe von der Kontrollgruppe? |
+| Below vs. Above | Unterscheiden sich die beiden Feedbackgruppen voneinander? |
+| Control vs. Above | Unterscheidet sich die Kontrollgruppe von der Above-Gruppe? |
+
+::: callout-important
+## Wählt genau einen Berechnungsweg!
+
+Beide Wege beantworten dieselben inhaltlichen Vergleichsfragen. Sie unterscheiden sich jedoch in der Schätzung der Fehlervarianz; deshalb können die Teststatistiken und p-Werte etwas voneinander abweichen.
+
+| Weg A: Einzelne t-Tests | Weg B: Modellbasierte Paarvergleiche |
+|:-----------------------------------|:-----------------------------------|
+| `t.test()` | `emmeans()` und `pairs()` |
+| Varianzschätzung aus den zwei jeweils verglichenen Gruppen | Gemeinsame Fehlervarianz aus allen drei Gruppen des ANOVA-Modells |
+| Entspricht dem Vorgehen in der Originalstudie | Alternative, die auf dem bestehenden ANOVA-Modell aufbaut |
+
+**Sprungregeln:**
+
+-   Alle bearbeiten zuerst B2.1 – Gruppenpaare vorbereiten.
+
+-   **Weg A:** Bearbeitet B2.2, überspringt B2.3 und fahrt direkt mit B3 fort.
+
+-   **Weg B:** Überspringt B2.2, bearbeitet B2.3 und fahrt danach mit B3 fort.
+
+Ihr müsst die Paarvergleiche **nicht zweimal** berechnen. Beide Wege werden anschliessend durch dieselbe paarweise Effektstärke (Cohen's *d*) ergänzt.
+:::
+
+**Für die Abschlussarbeit:** Die drei MMQ-Paarvergleiche sind fest vorgegeben. Führt sie bei euren individuell simulierten Daten auch dann durch, wenn der Omnibus-Test bei euch nicht signifikant ausfällt. Die Signifikanz der eigenen ANOVA entscheidet also nicht darüber, ob ihr diesen vorgesehenen Teil beantwortet.
+
+### 🧭 B2.1: Die drei Gruppenpaare vorbereiten – für alle {#b2-vorbereitung}
+
+Für die separaten t-Tests (Weg A) und für die Berechnung der paarweisen Effektstärken (beide Wege) benötigen wir drei Teildatensätze. Erstellt sie aus `dat_full`:
+
+| Objekt   | Enthaltene Gruppen |
+|:---------|:-------------------|
+| `mmq_bc` | `below`, `control` |
+| `mmq_ba` | `below`, `above`   |
+| `mmq_ca` | `control`, `above` |
+
+Verwendet die aus früheren Einheiten bekannte Funktion `filter()`. `dat_full` selbst bleibt unverändert. Kontrolliert stichprobenartig mit `table()`, ob die Teildatensätze jeweils nur die beiden gewünschten Gruppen enthalten.
+
+::: {.callout-tip collapse="true" title="Tipp B2.1: Zwei Gruppen auswählen"}
+Mit `%in%` könnt ihr prüfen, ob ein Wert in einer vorgegebenen Menge von Werten enthalten ist.
+
+Die Reihenfolge der verbleibenden Faktorstufen wird beibehalten. Überprüft deshalb später immer die im Output angegebene Richtung der Differenz. Falls ihr die Richtung gezielt ändern möchtet, könnt ihr die Reihenfolge der Stufen im jeweiligen Teildatensatz ausdrücklich festlegen.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung B2.1"}
+```{r, echo=TRUE}
+mmq_bc <- dat_full |>
+  filter(group %in% c("below", "control")) |>
+  droplevels()
+
+mmq_ba <- dat_full |>
+  filter(group %in% c("below", "above")) |>
+  droplevels()
+
+mmq_ca <- dat_full |>
+  filter(group %in% c("control", "above")) |>
+  droplevels()
+
+# Kontrolle (jeweils 53 Personen pro Gruppe in den Originaldaten)
+table(mmq_bc$group)
+table(mmq_ba$group)
+table(mmq_ca$group)
+```
+:::
+::::
+
+### 🧭 B2.2: Weg A – Einzelne t-Tests {#b2-weg-a}
+
+*Nur bearbeiten, wenn ihr Weg A gewählt habt.*
+
+Berechnet für jedes der drei Gruppenpaare einen klassischen t-Test für unabhängige Stichproben. Verwendet die drei vorbereiteten Teildatensätze und speichert die Testergebnisse als `t_bc`, `t_ba` und `t_ca`.
+
+Lasst alle drei Ergebnisse ausgeben. Achtet auf die Mittelwerte der Gruppen, den t-Wert, die Freiheitsgrade, den p-Wert und die Richtung des Vergleichs. Für unser Beispiel rechnen wir zweiseitig und ohne Korrektur für multiples Testen.
+
+::: {.callout-tip collapse="true" title="Tipp B2.2: Die t-Test-Syntax aus EH12 übertragen"}
+Verwendet `t.test(AV ~ Gruppe, data = ..., var.equal = TRUE)`. Die AV und der Faktor bleiben bei jedem Test gleich; nur das Datenobjekt ändert sich.
+
+`var.equal = TRUE` wählt den klassischen Student-t-Test, der gleiche Populationsvarianzen voraussetzt. Der Standardaufruf ohne dieses Argument würde einen Welch-t-Test berechnen. Die standardmässige Alternativhypothese von `t.test()` ist zweiseitig.
+
+Ihr dürft selbstverständlich auch einen Welch-t-Test rechnen, müsst dies dann einfach entsprechend in eurem Datenanalyseplan so bezeichnen.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung B2.2 - Weg A"}
+```{r, echo=TRUE}
+t_bc <- t.test(mmq_mean ~ group, data = mmq_bc,
+               var.equal = TRUE)
+t_ba <- t.test(mmq_mean ~ group, data = mmq_ba,
+               var.equal = TRUE)
+t_ca <- t.test(mmq_mean ~ group, data = mmq_ca,
+               var.equal = TRUE)
+
+t_bc
+t_ba
+t_ca
+```
+
+Bei der Reihenfolge Below – Control – Above ergeben sich folgende unkorrigierte Testresultate (auf vier Dezimalstellen gerundet):
+
+| Vergleich (erste minus zweite Gruppe) |    *t* |  df |   *p* |
+|:--------------------------------------|-------:|----:|------:|
+| Below − Control                       | −3.186 | 104 | .0019 |
+| Below − Above                         | −2.981 | 104 | .0036 |
+| Control − Above                       |  0.253 | 104 | .8007 |
+
+Bei umgekehrter Vergleichsrichtung ändert sich das Vorzeichen von *t*, nicht der zweiseitige p-Wert.
+:::
+::::
+
+**➡️ Weiter mit [B3 – Effektstärken und Interpretation](#b3-effektstaerken). Überspringt Weg B.**
+
+### 🧭 B2.3: Weg B – Modellbasierte Paarvergleiche {#b2-weg-b}
+
+*Nur bearbeiten, wenn ihr Weg B gewählt habt.*
+
+Anstatt drei neue t-Tests zu berechnen, verwenden wir das in B1 geschätzte ANOVA-Modell.
+
+1.  Berechnet mit `emmeans::emmeans()` die geschätzten Mittelwerte für die drei Stufen von `group`. Speichert das Ergebnis als `emm_mmq` und lasst es ausgeben. In unserem einfachen One-Way-Design entsprechen diese Schätzwerte den beobachteten Gruppenmittelwerten der Modellstichprobe.
+2.  Berechnet mit `pairs()` die drei paarweisen Mittelwertsvergleiche anhand von `emm_mmq`. Speichert das Ergebnis als `pairs_mmq` und lasst es ausgeben.
+3.  Identifiziert im Output die drei Kontraste, ihre geschätzten Differenzen (`estimate`), die Teststatistiken (`t.ratio`), Freiheitsgrade (`df`) und p-Werte (`p.value`).
+
+Verwendet dabei ausdrücklich `adjust = "none"`, um analog zur Originalstudie unkorrigierte p-Werte zu erhalten. Wer gerne für multiples Testen korrigieren will, darf dies selbstverständlich machen. Dies soll dabei aber samt gewählter Korrekturversion im Datenanalyseplan festgehalten werden.
+
+::: {.callout-tip collapse="true" title="Tipp B2.3: Vom Modell zu den Paarvergleichen"}
+`emmeans::emmeans(modell, ~ faktor)` liefert modellbasierte Mittelwerte für die Stufen des angegebenen Faktors. Diese könnt ihr mit `pairs()` vergleichen. Als erstes Argument von `pairs()` verwendet ihr das Objekt mit den geschätzten Mittelwerten, nicht `dat_full` oder `anova_mmq` direkt.
+
+Anders als bei Weg A müsst ihr für die Signifikanztests keine separaten Modelle schätzen. Die drei Teildatensätze aus B2.1 benötigt ihr aber später für Cohen's *d*.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung B2.3 - Weg B"}
+```{r, echo=TRUE}
+emm_mmq <- emmeans::emmeans(anova_mmq, ~ group)
+emm_mmq
+
+pairs_mmq <- pairs(emm_mmq, adjust = "none")
+pairs_mmq
+```
+
+Die Modellmittelwerte betragen ungefähr 2.27 (Below), 2.70 (Control) und 2.67 (Above). Bei der Vergleichsrichtung wie unten ergeben sich in den Originaldaten folgende unkorrigierte Resultate:
+
+| Kontrast        | estimate |   SE |  df | t.ratio | p.value |
+|:----------------|---------:|-----:|----:|--------:|--------:|
+| Below − Control |    −.428 | .127 | 156 |  −3.365 |   .0010 |
+| Below − Above   |    −.399 | .127 | 156 |  −3.142 |   .0020 |
+| Control − Above |     .028 | .127 | 156 |    .223 |   .8241 |
+
+: Auch hier kann sich die Richtung der Kontraste je nach Faktorstufenreihenfolge umkehren. Die zweiseitigen p-Werte bleiben gleich. Die 156 Freiheitsgrade und die gemeinsame Standardfehlerschätzung ergeben sich aus dem vollständigen ANOVA-Modell.
+:::
+::::
+
+**➡️ Weiter mit [B3 – Effektstärken und Interpretation](#b3-effektstaerken). Weg A muss nicht nachgeholt werden.**
+
+::: {.callout-note collapse="true" title="Zusatz: Korrektur für multiples Testen"}
+Mit mehreren statistischen Tests kann das Risiko steigen, mindestens eine wahre Nullhypothese fälschlicherweise zu verwerfen. Korrekturen wie Holm oder Bonferroni können dieses Risiko innerhalb einer definierten Testfamilie kontrollieren. Für unsere Reanalyse wird analog zur Originalstudie keine Korrektur verlangt. In dieser Übung verwenden wir deshalb unkorrigierte p-Werte.
+
+Wenn ihr für eure Abschlussarbeit eine Korrektur vorseht, legt die Methode und die zugehörige Testfamilie im Datenanalyseplan fest und gebt an, ob berichtete p-Werte korrigiert sind. Bei Weg A können z. B. die drei p-Werte gemeinsam korrigiert werden:
+
+``` r
+p.adjust(c(t_bc$p.value, t_ba$p.value, t_ca$p.value),
+         method = "holm")
+```
+
+Bei Weg B kann dieselbe Korrektur direkt angegeben werden:
+
+``` r
+pairs(emm_mmq, adjust = "holm")
+```
+
+Dies sind alternative Beispiele für die drei MMQ-Vergleiche, keine weiteren Pflichtanalysen. Führt nur den Code aus, der zu eurem gewählten Weg passt. Die Entscheidung über eine Korrektur soll nicht von den gewünschten Signifikanzentscheidungen abhängen.
+:::
+
+**Checkpoint B2:** Euer Skript enthält alle drei Paarvergleiche auf **einem** der beiden Wege und die jeweiligen Ergebnisse.
+
+------------------------------------------------------------------------
+
+## B3: Die einzelnen Gruppenunterschiede einordnen {#b3-effektstaerken}
+
+**Arbeitsort:** weiterhin unter der MMQ-Analyse in `analysis.qmd`.
+
+### 🧭 B3.1: Cohen's d für die drei Gruppenpaare berechnen – für alle
+
+Eta-Quadrat beschreibt die Grösse des gesamten Gruppeneffekts. Cohen's *d* beschreibt dagegen die Grösse eines konkreten Mittelwertsunterschieds in Standardabweichungseinheiten.
+
+Berechnet für jedes der drei Gruppenpaare Cohen's *d* mit gepoolter Standardabweichung. Verwendet dafür `effectsize::cohens_d()` und die bereits in B2.1 erstellten Teildatensätze `mmq_bc`, `mmq_ba` und `mmq_ca`. Speichert die Ergebnisse als `d_bc`, `d_ba` und `d_ca` und lasst sie ausgeben.
+
+**Dies gilt für beide Wege:** Auch wenn ihr die Signifikanztests mit `emmeans()` berechnet habt, standardisieren wir die Mittelwertsdifferenzen in dieser Übung anhand der gepoolten Standardabweichung des jeweiligen Gruppenpaares.
+
+::: {.callout-tip collapse="true" title="Tipp B3.1: Effektstärke des Zweigruppenvergleichs"}
+Die Syntax ähnelt jener von `t.test()`: `cohens_d(AV ~ Gruppe, data = ..., pooled_sd = TRUE)`. Für jede Berechnung verändert ihr nur den Teildatensatz. Achtet auf die im Ergebnis angegebene Gruppenreihenfolge.
+
+Das Vorzeichen von *d* gibt die Richtung des Unterschieds an. Der Betrag zeigt dessen standardisierte Grösse. Die bekannten Orientierungswerte .20, .50 und .80 stehen ungefähr für kleine, mittlere und grosse Effekte; sie ersetzen keine inhaltliche Beurteilung.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung B3.1"}
+```{r, echo=TRUE}
+d_bc <- effectsize::cohens_d(mmq_mean ~ group, data = mmq_bc,
+                              pooled_sd = TRUE)
+d_ba <- effectsize::cohens_d(mmq_mean ~ group, data = mmq_ba,
+                              pooled_sd = TRUE)
+d_ca <- effectsize::cohens_d(mmq_mean ~ group, data = mmq_ca,
+                              pooled_sd = TRUE)
+
+d_bc
+d_ba
+d_ca
+```
+
+| Vergleich (erste minus zweite Gruppe) | Cohen's *d* |
+|:--------------------------------------|------------:|
+| Below − Control                       |       −0.62 |
+| Below − Above                         |       −0.58 |
+| Control − Above                       |        0.05 |
+
+: Bei umgekehrter Vergleichsrichtung wechseln die Vorzeichen. Die Beträge bleiben gleich. Die beiden Unterschiede mit der Below-Gruppe entsprechen ungefähr mittleren Effekten; der beobachtete Unterschied zwischen Control und Above ist sehr klein.
+:::
+::::
+
+### 🧭 B3.2: Die drei Paarvergleiche interpretieren
+
+Ergänzt eure bisherige Interpretation der MMQ-ANOVA um die Ergebnisse der drei Paarvergleiche. Schreibt einen kurzen zusammenhängenden Absatz in eigenen Worten. Verwendet nur die Ergebnisse eures gewählten Berechnungswegs.
+
+-   Berichtet für alle drei Paarvergleiche die jeweilige Teststatistik mit Freiheitsgraden, den p-Wert und Cohen's *d*. Gebt an, ob die p-Werte korrigiert wurden.
+-   Welche Unterschiede sind bei $\alpha = .05$ statistisch signifikant? In welche Richtung gehen sie?
+-   Wie gross sind die beobachteten Unterschiede? Was bedeuten diese Befunde für die Zufriedenheit mit den eigenen Gedächtnisfähigkeiten?
+
+::: {.callout-tip collapse="true" title="Tipp B3.2: Statistisch und inhaltlich interpretieren"}
+Schreibt nicht nur, dass ein Unterschied signifikant ist, sondern auch, **welche Gruppe höhere bzw. niedrigere Werte** aufweist. Orientiert euch an den Gruppenmittelwerten, den Namen der Kontraste und der Vergleichsrichtung.
+
+Ein nicht signifikanter Paarvergleich ist kein Beweis, dass die Gruppen gleich sind. Und ein kleiner p-Wert bedeutet nicht automatisch einen grossen Effekt. Bei Cohen's *d* müsst ihr Vorzeichen und Grösse getrennt interpretieren.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung B3.2"}
+**Weg A (einzelne Student-t-Tests, unkorrigiert):**
+
+Die paarweisen t-Tests für unabhängige Stichproben zeigen, dass die Below-Gruppe eine statistisch signifikant geringere Zufriedenheit mit den eigenen Gedächtnisfähigkeiten aufweist als die Kontrollgruppe, *t*(104) = −3.19, *p* = .002, *d* = −0.62, und die Above-Gruppe, *t*(104) = −2.98, *p* = .004, *d* = −0.58. Zwischen der Kontrollgruppe und der Above-Gruppe zeigt sich kein statistisch signifikanter Unterschied, *t*(104) = 0.25, *p* = .801, *d* = 0.05.
+
+**ODER Weg B (modellbasierte Paarvergleiche, unkorrigiert):**
+
+Die modellbasierten Paarvergleiche zeigen, dass die Below-Gruppe eine statistisch signifikant geringere Zufriedenheit mit den eigenen Gedächtnisfähigkeiten aufweist als die Kontrollgruppe, *t*(156) = −3.36, *p* \< .001, *d* = −0.62, und die Above-Gruppe, *t*(156) = −3.14, *p* = .002, *d* = −0.58. Zwischen der Kontrollgruppe und der Above-Gruppe zeigt sich kein statistisch signifikanter Unterschied, *t*(156) = 0.22, *p* = .824, *d* = 0.05. Cohen's *d* wurde jeweils anhand der gepoolten Standardabweichung des entsprechenden Gruppenpaares berechnet.
+
+**Inhaltliche Einordnung (beide Wege):** Die beiden Unterschiede mit der Below-Gruppe sind nach konventionellen Richtwerten ungefähr mittelgross. Das Ergebnismuster stimmt mit Abbildung 4 überein: Die Below-Gruppe berichtet weniger positive Überzeugungen bezüglich ihrer allgemeinen Gedächtnisfähigkeiten als die beiden anderen Gruppen. Für Control und Above finden wir hingegen keine statistisch signifikante Differenz; der beobachtete standardisierte Unterschied ist sehr klein.
+
+Die Beispiele verwenden die Differenzrichtung erste minus zweite Gruppe wie in der Tabelle von B3.1. Passt Vorzeichen und Kennwerte an euren tatsächlichen Output an. Der p-Wert .004 für Below − Above bei Weg A entspricht der üblichen Rundung des aktuellen R-Outputs (.003576); der Artikel berichtet hierfür .003.
+:::
+::::
+
+**Checkpoint B3:** Eure MMQ-Analyse ist vollständig: Omnibus-Test, gewähltes Eta-Quadrat, drei Paarvergleiche, drei Werte für Cohen's *d* und nachvollziehbare Interpretationen.
+
+------------------------------------------------------------------------
+
+## B4: Das Vorgehen auf die übrigen fünf One-Way ANOVAs übertragen {#b4-transfer}
+
+**Arbeitsort:** `analysis.qmd` → One-Way ANOVAs. Ergänzt für jede Analyse eine eigene sinnvolle Unterüberschrift (oder verwendet eure bereits bestehende Gliederung).
+
+Wir ändern nun nur die abhängige Variable. Der Faktor `group`, die Personen-ID `code` und der Wide-Datensatz `dat_full` bleiben gleich. Die deskriptiven Kennwerte für diese fünf Variablen habt ihr in Hands-on 5B bereits in Tabelle 1 dargestellt. Ihr müsst sie hier nicht nochmals berechnen.
+
+### 🧭 B4.1: Die Analysen selbstständig durchführen
+
+| Untersuchungsgegenstand | Abhängige Variable | Vorgeschlagener Modellname |
+|:-----------------------|:-----------------------|:-----------------------|
+| Öffnungen des Modellfensters | `mean_rl_all` | `anova_rl` |
+| Initial korrekt kopierte Items | `mean_e1_all` | `anova_e1` |
+| Initiale Enkodierdauer | `mean_d1_all` | `anova_d1` |
+| Trial Duration im Pattern Copy Task | `mean_d_all` | `anova_duration` |
+| Arbeitsgedächtnisleistung (Feature Switch Detection Task) | `cvstm_propcorrect` | `anova_cvstm` |
+
+Bearbeitet für jede der fünf Variablen dieselben Schritte:
+
+1.  **Berechnen:** Schätzt die One-Way ANOVA, speichert das Modell unter einem eindeutigen Namen und gebt das Ergebnis aus. Berechnet bzw. entnehmt zusätzlich die in B1.2 gewählte Eta-Quadrat-Variante.
+2.  **Interpretieren:** Formuliert jeweils die inhaltliche Fragestellung und berichtet F-Wert, Freiheitsgrade, p-Wert und die eindeutig bezeichnete Effektstärke. Erklärt in eigenen Worten, was das Ergebnis für den jeweiligen Untersuchungsgegenstand bedeutet.
+
+Beginnt mit den Modellfensteröffnungen und übertragt anschliessend das Vorgehen selbstständig auf die vier weiteren Variablen. Führt die Chunks schrittweise aus, damit ihr Fehler leichter lokalisieren könnt.
+
+::: callout-important
+## Sind weitere Paarvergleiche erforderlich?
+
+Für diese fünf One-Way ANOVAs sind in der Originalstudie keine signifikanten Omnibus-Tests berichtet worden; zusätzliche Paarvergleiche sind für diese Analysen nicht vorgesehen.
+
+**Auch bei einem signifikanten Omnibus-Test in euren individuell simulierten Daten müsst ihr für diese fünf Analysen keine Paarvergleiche ergänzen.** Berichtet und interpretiert aber in jedem Fall den erhaltenen Omnibus-Test und seine Effektstärke.
+
+Wenn ihr für signifikante ANOVAs zusätzliche Paarvergleiche vorsehen möchtet, dürft ihr das selbstverständlich tun. Legt die entsprechende Entscheidungsregel und das Vorgehen im Datenanalyseplan fest und setzt sie konsistent um. Allfällige ergänzende, nachträglich gewählte Analysen sind transparent als solche zu kennzeichnen. Die verpflichtenden MMQ-Paarvergleiche bleiben davon unberührt.
+:::
+
+::: {.callout-tip collapse="true" title="Tipp B4.1: Ein Modell – unterschiedliche abhängige Variablen"}
+Orientiert euch an eurer MMQ-Analyse. Ersetzt `mmq_mean` auf der linken Seite der Modellformel durch die jeweilige AV. Verwendet bei der Effektstärke den Namen des neuen Modells und dieselben Argumente wie in B1.2. Achtet darauf, dass ihr die Modelle nicht gegenseitig überschreibt.
+
+Für die Interpretation eines nicht signifikanten Omnibus-Tests könnt ihr formulieren, dass sich **kein statistisch signifikanter Gruppenunterschied** zeigt. Das bedeutet nicht, dass die Gruppen nachweislich identisch sind.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung B4.1"}
+Die Beispiele verwenden klassisches Eta-Quadrat. Wenn ihr eine andere Variante gewählt habt, verwendet anstelle von `partial = FALSE` die entsprechende Einstellung aus B1.2. Wenn ihr generalisiertes Eta-Quadrat direkt aus der ANOVA-Tabelle entnehmt, könnt ihr stattdessen für jedes Modell direkt `ges` berichten; die separaten Effektstärkenaufrufe sind dann nicht erforderlich.
+
+**1. Öffnungen des Modellfensters**
+
+```{r, echo=TRUE}
+# Modell schätzen
+anova_rl <- afex::aov_4(
+  mean_rl_all ~ group + (1 | code), data = dat_full
+)
+
+# Modell ausgeben lassen
+summary(anova_rl)
+
+# Effektstärke
+effectsize::eta_squared(anova_rl, partial = FALSE)
+```
+
+**2. Initial korrekt kopierte Items**
+
+```{r, echo=TRUE}
+# Modell schätzen
+anova_e1 <- afex::aov_4(
+  mean_e1_all ~ group + (1 | code), data = dat_full
+)
+
+# Modell ausgeben lassen
+summary(anova_e1)
+
+# Effektstärke
+effectsize::eta_squared(anova_e1, partial = FALSE)
+```
+
+**3. Initiale Enkodierdauer**
+
+```{r, echo=TRUE}
+# Modell schätzen
+anova_d1 <- afex::aov_4(
+  mean_d1_all ~ group + (1 | code), data = dat_full
+)
+
+# Modell ausgeben lassen
+summary(anova_d1)
+
+# Effektstärke
+effectsize::eta_squared(anova_d1, partial = FALSE)
+```
+
+**4. Trial Duration**
+
+```{r, echo=TRUE}
+# Modell schätzen
+anova_duration <- afex::aov_4(
+  mean_d_all ~ group + (1 | code), data = dat_full
+)
+
+# Modell ausgeben lassen
+summary(anova_duration)
+
+# Effektstärke
+effectsize::eta_squared(anova_duration, partial = FALSE)
+```
+
+**5. Arbeitsgedächtnisleistung**
+
+```{r, echo=TRUE}
+# Modell schätzen
+anova_cvstm <- afex::aov_4(
+  cvstm_propcorrect ~ group + (1 | code), data = dat_full
+)
+
+# Modell ausgeben lassen
+summary(anova_cvstm)
+
+# Effektstärke
+effectsize::eta_squared(anova_cvstm, partial = FALSE)
+```
+
+**Öffnungen des Modellfensters:** Zwischen den drei Feedbackgruppen zeigt sich kein statistisch signifikanter Unterschied in der Anzahl der Modellfensteröffnungen, *F*(2, 156) = 1.04, *p* = .354, $\eta^2 = .013$. Die Effektstärke ist klein. Die Analyse liefert somit keine statistisch signifikante Evidenz dafür, dass sich die Gruppen hinsichtlich dieses Masses des kognitiven Offloadings unterscheiden.
+
+**Initial korrekt kopierte Items:** Die Anzahl der initial korrekt kopierten Items unterscheidet sich nicht statistisch signifikant zwischen den Feedbackgruppen, *F*(2, 156) = 0.002, *p* = .998, $\eta^2$ \< .001. Der beobachtete Gruppeneffekt ist sehr klein. Die Ergebnisse liefern keine statistisch signifikante Evidenz für Unterschiede in diesem Mass des Offloadings.
+
+**Initiale Enkodierdauer:** Für die initiale Enkodierdauer zeigt sich kein statistisch signifikanter Gruppeneffekt, *F*(2, 156) = 0.97, *p* = .383, $\eta^2 = .012$. Der beobachtete Effekt ist klein. Die Analyse liefert keine statistisch signifikante Evidenz dafür, dass sich die Gruppen in der anfänglichen Betrachtungsdauer des Modells unterscheiden.
+
+**Trial Duration:** Die Dauer der Trials im Pattern Copy Task unterscheidet sich nicht statistisch signifikant zwischen den Feedbackgruppen, *F*(2, 156) = 0.73, *p* = .486, $\eta^2 = .009$. Der beobachtete Effekt ist klein. Es ergibt sich keine statistisch signifikante Evidenz für unterschiedliche Bearbeitungsdauern zwischen den Gruppen.
+
+**Arbeitsgedächtnisleistung:** Für die Leistung im Feature Switch Detection Task zeigt sich kein statistisch signifikanter Gruppeneffekt, *F*(2, 156) = 0.07, *p* = .929, $\eta^2 = .001$. Der beobachtete Effekt ist sehr klein. Die Analyse liefert keine statistisch signifikante Evidenz für Unterschiede in der objektiv gemessenen visuellen Arbeitsgedächtnisleistung.
+
+Die Interpretationen beziehen sich auf die Originaldaten. Die Angaben zu den Effektgrössen sind grobe Einordnungen, keine starren Grenzen. Ein nicht signifikanter Befund belegt nicht die Abwesenheit eines Effekts. Falls ihr eine andere Eta-Quadrat-Variante gewählt habt, passt das Symbol entsprechend an.
+:::
+::::
+
+### 🧭 B4.2: Bezug zur Originalstudie herstellen
+
+Vergleicht eure sechs ANOVA-Ergebnisse kurz mit den entsprechenden Abschnitten der Originalpublikation. Welche der sechs Analysen ist signifikant? Sind eure Ergebnisse inhaltlich mit der Originalstudie vereinbar?
+
+Notiert bei relevanten Abweichungen zunächst, was ihr überprüfen würdet (z. B. Variablenauswahl, Datenaufbereitung, Stichprobe oder Modell). Kleine Unterschiede in der Rundung sind nicht automatisch Fehler.
+
+::: {.callout-tip collapse="true" title="Tipp B4.2: Vergleich mit der Studie"}
+In unserer gemeinsamen Reanalyse verwenden wir dieselben Originaldaten. Die Kennwerte sollten daher bei identischer Aufbereitung und demselben Analyseverfahren weitgehend übereinstimmen. Bei der Abschlussarbeit verwendet ihr hingegen individuell simulierte Daten: Dort sind abweichende Kennwerte und Signifikanzentscheidungen zu erwarten. Berichtet stets eure tatsächlichen Ergebnisse.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung B4.2"}
+In den Originaldaten ist von den sechs vorgesehenen One-Way ANOVAs nur die MMQ-ANOVA statistisch signifikant. Für die drei Offloading-Masse, die Trial Duration und die Arbeitsgedächtnisleistung finden wir keine statistisch signifikanten Gruppeneffekte. Das entspricht dem in der Originalstudie berichteten Muster. Die Mittelwertsunterschiede beim MMQ betreffen insbesondere die Below-Gruppe; dieses Ergebnis wird durch die Paarvergleiche genauer beschrieben.
+:::
+::::
+
+**Checkpoint B4:** Unter One-Way ANOVAs stehen nun insgesamt sechs Modelle mit Effektstärken und Interpretationen. Die MMQ-Analyse enthält zusätzlich die drei vorgesehenen Paarvergleiche und deren Effektstärken.
+
+------------------------------------------------------------------------
+
+## B5: Alles überprüfen und reproduzierbar rendern
+
+### 🧭 B5.1: Stimmen eure Analyseentscheidungen mit der Umsetzung überein?
+
+Bevor ihr das Skript rendert, überprüft eure Entscheidungen für die spätere Abschlussarbeit. Es geht nicht darum, heute den gesamten Datenanalyseplan erneut zu erstellen, sondern darum, die heute getroffenen Entscheidungen festzuhalten und bei der Überarbeitung eures Plans zu berücksichtigen.
+
+| Entscheidung | Was muss nachvollziehbar sein? |
+|:-----------------------------------|:-----------------------------------|
+| Statistisches Verfahren | Welche ANOVA und welche R-Funktion verwende ich? |
+| Effektstärken | Welche Eta-Quadrat-Variante und welches Cohen's *d* berichte ich? |
+| Paarvergleiche | Welche Vergleiche sind vorgesehen, welchen Weg verwende ich und wann ergänze ich allenfalls weitere? |
+| Multiples Testen | Werden p-Werte korrigiert? Falls ja: Wie und für welche Testfamilie? |
+| Voraussetzungen | Führe ich formale Prüfungen durch? Wie gehe ich gegebenenfalls mit Verletzungen um? |
+
+### 🧭 B5.2: Das vollständige Analysis-Skript rendern
+
+Speichert `analysis.qmd`, startet die R-Session neu und rendert das gesamte Dokument. Kontrolliert, ob die bisherigen deskriptiven Auswertungen und die neuen inferenzstatistischen Analysen korrekt erscheinen.
+
+::: {.callout-tip collapse="true" title="Tipp B5.2: Falls das Rendern nicht funktioniert"}
+Überprüft insbesondere, ob alle verwendeten Objekte zuerst erstellt und dann verwendet werden. Habt ihr bei Weg B die Teildatensätze aus B2.1 für Cohen's *d* erstellt? Sind die benötigten Pakete verfügbar und werden die CSV-Dateien aus `data/processed/` korrekt eingelesen? Prüft Warnmeldungen, statt sie einfach zu unterdrücken.
+
+Führt die Chunks von oben nach unten aus und behebt die erste relevante Fehlermeldung, bevor ihr euch den nachfolgenden widmet.
+:::
+
+## ✅ Checkpoint nach EH12
+
+Ihr habt euer bestehendes Analysis-Skript um die sechs vorgesehenen One-Way ANOVAs erweitert und einen vollständigen Ablauf mit Omnibus-Test, Effektstärken, Paarvergleichen und Interpretation eingeübt.
+
+**Wie geht es weiter?** In EH13 ergänzt ihr im selben `analysis.qmd` die Mixed ANOVA. Dabei berücksichtigen wir nicht nur die Feedbackgruppe, sondern auch die beiden Messzeitpunkte. Damit haben wir alle obligatorischen statistischen Verfahren für die Abschlussarbeit gemeinsam behandelt.
+
+**Quelle:** Grinschgl, S., Meyerhoff, H. S., Schwan, S., & Papenmeier, F. (2021). From metacognitive beliefs to strategy selection: does fake performance feedback influence cognitive offloading? *Psychological Research, 85*, 2654–2666. <https://doi.org/10.1007/s00426-020-01435-9> (insbesondere S. 2661–2662).
