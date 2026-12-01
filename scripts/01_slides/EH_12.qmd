@@ -28,7 +28,7 @@ library(afex)
 library(emmeans)
 library(effectsize)
 
-
+# dat_full aufbereiten
 dat_full <- read_csv("raw/dat_full.csv")
 dat_full <- dat_full |>
   rename(group = group_all,
@@ -51,504 +51,631 @@ dat_long <- dat_full |>
         names_to = "timepoint",
         values_to = "rating"
       )
+
+# dat_long aufbereiten
+dat_long <- dat_long |>
+  mutate(group = as.factor(group),
+         timepoint = factor(timepoint, levels = c("pre1", "pre4")),
+         code = as.factor(code))
 ```
 
 ## R u Ready? Reproduzierbare Datenaufbereitung und -analyse mit R
 
-FS 2026<br><br><br> **LV-Leitung**: PD Dr. Sandra Grinschgl / MSc. Laura Hirt<br> **Tutor**: BSc. Lars Schilling<br><br><br>**12. Einheit**, 13.05.2026
+HS 2026<br><br><br> **Seminarleitung**: Dr. Sandra Grinschgl<br> **Leitung beider Seminargruppen:** MSc. Laura Hirt<br> **Tutor**: BSc. Jan-Pierre Pahnke<br><br><br>**12. Einheit**, 02.12.2026
+
+![](images/ryouready_logo.png){fig-align="center" width="306"}
 
 ------------------------------------------------------------------------
 
-## Heute:
-
-::: {style="width:100%; height:80vh; background:#777; padding:20px; box-sizing:border-box; border-radius:10px; overflow:auto; "}
-```{=html}
-<embed
-    src="../../PDFs/Syllabus.pdf#view=FitH&navpanes=0&toolbar=0"
-    type="application/pdf"
-    style="width:100%; height:220vh; border:0; display:block; background:white;"
-  >
-```
-:::
-
-------------------------------------------------------------------------
-
-## Inhalte heute
+## Was machen wir heute?
 
 <br>
-
--   Fragen zur R-Hausübung 2
 
 -   Erinnerung: R-Cheatsheet-Wettbewerb
 
 -   Informationen zur Abschlussarbeit
 
-    -   Simulierte Datensätze
+-   Inferenzstatistik:
 
-    -   Checkliste: Datenaufbereitung & Inferenzstatistik
+    -   t-Test: zwei Gruppen vergleichen und Cohen's *d* berechnen
 
--   Inferenzstatistik: t-Test
+    -   One-Way ANOVA: unsere drei Feedbackgruppen vergleichen
 
-------------------------------------------------------------------------
+    -   Effektstärken und Post-hoc-Tests
 
-## Fragen zur R-Hausübung 2?
-
-![](../../images/EH_7/Bild1.png){fig-align="center" width="411"}
+    -   Hands-on 6B: bestehendes `analysis.qmd` ergänzen
 
 ------------------------------------------------------------------------
 
 ## Erinnerung: R-Cheatsheet-Wettbewerb
 
-<br>
-
-**Aufgabe:** Erstellt ein persönliches R-Cheatsheet als kompaktes Nachschlagewerk.
+**Erstellt euer persönliches R-Nachschlagewerk und sammelt freiwillig Extrapunkte**
 
 <br>
 
-**Wichtigste Infos:**
+![](../../images/EH12_Cheatsheet.png){fig-align="center" width="75%"}
 
--   Teilnahme ist freiwillig
+<br>
 
--   Vorlage und Abgabeordner auf **ILIAS**
-
--   Inhalte: zentrale R-Befehle, Analyse-Workflows, Beispiele
-
--   Mindestkriterien: strukturiert, verständlich erklärt, praktisch nützlich, übersichtlich gestaltet
-
--   **2 Extrapunkte** bei erfüllten Mindestkriterien
-
--   **+2 Extrapunkte** für das beste Cheatsheet durch Kursabstimmung
-
-**Deadline:** EH13, **20.05.**\
-**Abstimmung:** EH14, 27.05.\
-**Maximal:** 4 Extrapunkte
+Ausführliche Informationen und Beispiele findet ihr auf der [Seminarwebseite](https://r-you-ready.github.io/Webseite_HS26_Seminar/scripts/04_misc/wettbewerb_cheatsheet.html).
 
 ------------------------------------------------------------------------
 
 ## Informationen zur Abschlussarbeit
 
+**Eure individuellen Forschungsdaten stehen bereit**
+
 <br>
 
-**Simulierte Datensätze**
+Auf ILIAS findet ihr euer persönliches RStudio-Projekt mit den individuell simulierten Rohdatensätzen. Die Projektstruktur orientiert sich an Psych-DS.
 
-Auf ILIAS findet ihr im Ordner *Individuelle Daten Abschlussarbeit* einen Ordner mit eurem Namen. Dieser ist nach dem PsychDS-System strukturiert und enthält im Unterordner *raw* eure persönlichen, simulierten Datensätze für die Abschlussarbeit.
+![](../../images/EH12_Daten_Abschlussarbeit.png){fig-align="center" width="400"}
 
-![](../../images/EH_12/Daten_Abschlussarbeit.png){fig-align="center" width="400"}
+<br>
+
+Für die Abschlussarbeit übertragt ihr den gemeinsam eingeübten Forschungsprozess selbstständig auf eure individuell simulierten Daten.
+
+------------------------------------------------------------------------
+
+## Warum unterscheiden sich eure Datensätze?
+
+**Vergleichbare statistische Eigenschaften - unterschiedliche Zufallsziehungen**
+
+<br>
+
+![](../../images/EH12_Simulation.png){fig-align="center" width="400"}
+
+<br>
+
+Abweichungen von den Ergebnissen der Originalstudie sind zu erwarten!
 
 ------------------------------------------------------------------------
 
 ## Informationen zur Abschlussarbeit
 
+**Zwei zentrale Orientierungshilfen auf der Seminarwebseite**
+
 <br>
 
-**Informationen auf der Webseite**
-
-![](../../images/EH_12/checkliste_abschlussarbeit.png){fig-align="center" width="400"}
+![](../../images/EH12_Checkliste.png){fig-align="center" width="400"}
 
 ------------------------------------------------------------------------
 
-## Informationen zur Abschlussarbeit
+## Was umfasst eure Abschlussarbeit?
 
-### **Simulierte Datensätze**
-
-<br>
-
--   Vorgehen: Eine Funktion simuliert eine oder mehrere Populationen und zieht daraus zufällig Datenpunkte. Diese Zufälligkeit der Ziehung führt dazu, dass sich eure **Datensätze** **unterscheiden**!
+**Ihr übertragt den eingeübten Forschungsprozess auf eure individuellen Daten**
 
 <br>
 
--   Dadurch ergeben sich Unterschiede in den **Hypothesentests und deskriptiven Statistiken**.
+![](../../images/EH12_Umfang_Arbeit.png){fig-align="center" width="400"}
 
 <br>
 
--   Deshalb können Mittelwerte, Korrelationen, t-Tests etc. nicht bei allen exakt gleich ausfallen.
-
-<br>
-
--   **Wichtig:** Die Ergebnisse sollten aber insgesamt in einem vergleichbaren Bereich liegen.
+Alle Bestandteile müssen an eure individuellen Daten angepasst und inhaltlich aufeinander abgestimmt sein.
 
 ------------------------------------------------------------------------
 
-## Inferenzstatistik: t-Test
+## Welche Analysen sind erforderlich?
 
-### **Worum geht es?**
-
-<br>
-
-Mit einem t-Test prüfen wir, ob sich Mittelwerte statistisch bedeutsam voneinander unterscheiden.
+**Bis Ende EH13 behandeln wir alle benötigten statistischen Verfahren**
 
 <br>
 
-**Typische Fragestellungen:**
-
--   Unterscheidet sich eine Gruppe von einem festen Vergleichswert?
-
--   Unterscheiden sich zwei unabhängige Gruppen voneinander? (between-subjects)
-
--   Verändert sich eine Variable innerhalb derselben Personen über zwei Messzeitpunkte? (within-subjects)
+![](../../images/EH12_Inhalte_Arbeit.png){fig-align="center" width="400"}
 
 <br>
 
-**In dieser Einheit:**
-
-Wir fokussieren auf den t-Test für unabhängige Stichproben.
+Alle vorgesehenen Analysen müssen durchgeführt, berichtet und inhaltlich interpretiert werden.
 
 ------------------------------------------------------------------------
 
-## Inferenzstatistik: t-Test
+## Wo befinden wir uns?
 
-### **Beispiel Abschlussarbeit: Erwartete PCT-Leistung**
+**ANALYSIEREN: t-Test und One-Way ANOVA**
 
 <br>
 
-**Fragestellung:** Unterscheiden sich Personen in der `above`- und `below`-Gruppe darin, wie sie ihre kommende Leistung im Pattern Copy Task einschätzen?
+![](../../images/Workflow_EH10.png){fig-align="center" width="75%"}
 
-**Variablen:**
+<br>
 
--   Gruppierungsvariable: `group_all`
+**EH10:** Daten beschreiben und visualisieren (Tabellen & Grafiken)
 
-    -   `above`
+**EH11:** Zusammenhänge und Vorhersagen (Korrelation & Regression)
 
-    -   `below`
+**EH12:** Gruppenunterschiede untersuchen (t-Test & One-Way ANOVA)
 
--   Abhängige Variable: `pre4`
+**EH13:** Gruppenunterschiede und Veränderungen über die Zeit (Mixed ANOVA)
 
-    -   Rating der erwarteten eigenen PCT-Leistung (im Vergleich zu anderen Studierenden)
+# t-Test: Mittelwerte von zwei Gruppen vergleichen
 
-    -   nach drei vorherigen Fake-Feedbacks
+**1. Gruppen beschreiben und visualisieren**
 
-**Hypothesentest**
+**2. Unterschied statistisch prüfen**
 
-Wir vergleichen die Mittelwerte von `pre4` zwischen zwei unabhängigen Gruppen.
+**3. Ergebnis interpretieren und Effektstärke einordnen**
 
 ------------------------------------------------------------------------
 
-## Inferenzstatistik: t-Test
+## Was zeigt unsere MMQ-Abbildung?
 
-### **Hypothesen beim t-Test**
-
-<br>
-
-**Nullhypothese H0**
-
-Es gibt keinen Mittelwertsunterschied zwischen den Gruppen.
-
--   H₀: μ_above = μ_below
-
--   H₀: Die beiden Gruppen unterscheiden sich nicht in ihrer erwarteten PCT-Leistung.
+**Von der deskriptiven Darstellung zur statistischen Prüfung von Gruppenunterschieden**
 
 <br>
 
-**Alternativhypothese H1**
+![](../../images/EH12_MMQ.png){fig-align="center" width="75%"}
 
-Es gibt einen Mittelwertsunterschied zwischen den Gruppen.
+<br>
 
--   H₁: μ_above ≠ μ_below
-
--   H₁: Die beiden Gruppen unterscheiden sich in ihrer erwarteten PCT-Leistung.
+Wir beginnen mit dem Vergleich zweier Gruppen und erweitern unsere Analyse dann auf alle drei Feedbackgruppen.
 
 ------------------------------------------------------------------------
 
-## Inferenzstatistik: t-Test
+## Was ist ein t-Test?
 
-### **Grundidee des t-Tests**
-
-<br>
-
-Der t-Test prüft, ob ein beobachteter Mittelwertsunterschied **grösser ist, als man aufgrund zufälliger Schwankungen erwarten würde.**
+**Wir prüfen Mittelwertunterschiede unter Berücksichtigung statistischer Unsicherheit**
 
 <br>
 
-Dafür vergleicht er:
+![](../../images/EH12_t_Test.png){fig-align="center" width="95%"}
 
--   den **Unterschied zwischen den Gruppen** mit der **Streuung innerhalb der Gruppen**
+<br>
 
-**Intuition:**
-
--   Unterschied gross, Streuung klein → spricht eher für einen systematischen Gruppenunterschied
-
--   Unterschied klein, Streuung gross → könnte gut durch Zufall erklärbar sein
-
-**Merke:**\
-Der t-Wert setzt den Mittelwertsunterschied ins Verhältnis zur Unsicherheit.\
-Der p-Wert zeigt, wie plausibel ein solcher Unterschied wäre, wenn H₀ wahr ist.
+Die Variante des t-Tests hängt von unserer Forschungsfrage und unserem Studiendesign ab.
 
 ------------------------------------------------------------------------
 
-## Inferenzstatistik: t-Test
+## Wie funktioniert ein t-Test?
 
-### **Varianten des t-Tests**
-
-| Situation | Fragestellung | R-Funktion |
-|------------------------|------------------------|------------------------|
-| Ein-Stichproben-t-Test | Unterscheidet sich ein Mittelwert von einem festen Vergleichswert? | `t.test(av, mu = x)` |
-| t-Test für unabhängige Stichproben | Unterscheiden sich zwei unabhängige Gruppen? –\> between-subjects Vergleich | `t.test(av ~ uv, data = dat)` |
-| Gepaarter t-Test | Unterscheiden sich zwei Messzeitpunkte derselben Personen? –\> within-subjects Vergleich | `t.test(av1, av2, paired = TRUE)` |
-
-------------------------------------------------------------------------
-
-## Inferenzstatistik: t-Test
-
-### **Vorbereitung in R**
+**Unsere Forschungsfrage:** Unterscheiden sich die Below- und die Above-Gruppe hinsichtlich ihrer Zufriedenheit mit den eigenen Gedächtnisfähigkeiten?
 
 <br>
 
-Für den Vergleich betrachten wir nur die Gruppen `above` und `below`.
+![](../../images/EH12_Hypothesen.png){fig-align="center" width="95%"}
 
-```{r, echo=TRUE}
-dat_full_below_above <- dat_full |> 
-  filter(group_all != "control")
+<br>
+
+Je grösser der beobachtete Unterschied im Verhältnis zu seiner Unsicherheit ist, desto grösser ist der Betrag des t-Werts.
+
+::: notes
+Der t-Test prüft, ob ein beobachteter Mittelwertsunterschied grösser ist, ls man aufgrund zufälliger Schwankungen erwarten würde.
+
+Der t-Test setzt also den Mittelwertsunterschied ins Verhältnis zur Unsicherheit.
+
+Der p-Wert zeigt, wie plausibel ein solcher Unterschied wäre, wenn die H₀ wahr ist.
+:::
+
+------------------------------------------------------------------------
+
+## Welche Gruppen vergleichen wir?
+
+**Bevor wir einen statistischen Test durchführen, beschreiben und visualisieren wir die relevanten Daten**
+
+<br>
+
+**Schritt 1: Die beiden relevanten Feedbackgruppen auswählen**
+
+```{r, echo=TRUE, eval=TRUE}
+mmq_two <- dat_full |>
+  filter(group %in% c("below", "above")) |>
+  mutate(group = factor(group, levels = c("below", "above")))
 ```
 
 <br>
 
-Danach stellen wir sicher, dass die Gruppierungsvariable als Faktor gespeichert ist.
+**Schritt 2: Die Gruppen beschreiben und visualisieren**
 
-```{r, echo=TRUE}
-dat_full_below_above$group_all <- 
-  as.factor(dat_full_below_above$group_all)
-```
+![](../../images/EH12_Vergleich_Gruppen.png){fig-align="center" width="95%"}
 
 ------------------------------------------------------------------------
 
-## Inferenzstatistik: t-Test
+## Welche Voraussetzungen hat der t-Test?
 
-### **Vor dem t-Test: Gruppen beschreiben**
-
-Bevor wir einen Hypothesentest durchführen, sollten wir die Gruppen deskriptiv anschauen.
-
-```{r, echo=TRUE}
-dat_full_below_above |> 
-  group_by(group_all) |> 
-  summarise(
-    n = n(),
-    mean_pre4 = mean(pre4, na.rm = TRUE),
-    sd_pre4 = sd(pre4, na.rm = TRUE)
-  )
-```
+**Studiendesign & Eigenschaften der Daten bestimmen, welche Testvariante geeignet ist**
 
 <br>
 
-**Warum ist das wichtig?**
+::: {style="font-size:0.85em;"}
++-----------------------------------------------+---------------------------------------------------------------------------------------------+
+| Voraussetzung                                 | Worauf achten wir                                                                           |
++===============================================+=============================================================================================+
+| **Quantitative AV**                           | MMQ-Skalenwert ist numerisch                                                                |
++-----------------------------------------------+---------------------------------------------------------------------------------------------+
+| **Unabhängige Beobachtungen**                 | Beobachtungen verschiedener Personen sind unabhängig                                        |
++-----------------------------------------------+---------------------------------------------------------------------------------------------+
+| **Normalverteilungsannahme**                  | Wir betrachten die Verteilungen innerhalb der Gruppen, insbesondere bei kleinen Stichproben |
++-----------------------------------------------+---------------------------------------------------------------------------------------------+
+| **Keine stark einflussreichen Beobachtungen** | Einzelne extreme Werte sollen Ergebnis nicht unangemessen beeinflussen                      |
++-----------------------------------------------+---------------------------------------------------------------------------------------------+
+| **Varianzhomogenität**                        | Für klassischen t-Test gleiche Populationsvarianzen angenommen (Levene-Test):               |
+|                                               |                                                                                             |
+|                                               | -   Student t-Test: `var.equal = TRUE`                                                      |
+|                                               |                                                                                             |
+|                                               | -   Welch-t-Test: `var.equal = FALSE`                                                       |
++-----------------------------------------------+---------------------------------------------------------------------------------------------+
+:::
 
--   Wir sehen, wie viele Personen pro Gruppe vorhanden sind.
+<br>
 
--   Wir sehen, welche Gruppe höhere Werte aufweist.
-
--   Wir können den späteren t-Test inhaltlich besser interpretieren.
+Wahl des Verfahrens & allfällige Voraussetzungsprüfungen im **Datenanalyseplan** festgehalten.
 
 ------------------------------------------------------------------------
 
-## Inferenzstatistik: t-Test
+## Wie berechnen wir den t-Test in R?
 
-### **Voraussetzungen prüfen**
-
-<br>
-
--   **Unabhängigkeit der Beobachtungen**
-
-    -   Jede Person kommt nur einmal im Datensatz vor.
-
-    -   Die Gruppen sind unabhängig voneinander.
-
--   **Metrische abhängige Variable**
-
-    -   `pre4` sollte als numerische Variable vorliegen.
-
--   **Verteilung und Ausreisser**
-
-    -   Die AV sollte innerhalb der Gruppen keine stark problematische Verteilung aufweisen.
-
--   **Varianzhomogenität**
-
-    -   Relevant für den klassischen t-Test mit `var.equal = TRUE`.
-
-    -   Beim Welch-t-Test weniger kritisch.
-
-------------------------------------------------------------------------
-
-## Inferenzstatistik: t-Test
-
-### **Voraussetzung: Varianzhomogenität**
-
-<br>
-
-Varianzhomogenität bedeutet: Die Streuung der AV ist in beiden Gruppen ungefähr gleich gross.
-
-<br>
-
-**Prüfung mit Levene-Test**
-
-```{r, echo = TRUE}
-library(car)
-
-leveneTest(pre4 ~ group_all, data = dat_full_below_above)
-```
-
-**Interpretation**
-
--   p ≥ .05: kein statistischer Hinweis auf unterschiedliche Varianzen (klassischer t-Test möglich, `var.equal = TRUE`)
-
--   p \< .05: Hinweis auf unterschiedliche Varianzen (Welch-t-Test verwenden, `var.equal = FALSE`)
-
-------------------------------------------------------------------------
-
-## Inferenzstatistik: t-Test
-
-### **Welcher t-Test in R?**
-
-<br>
-
-Bei unabhängigen Stichproben berechnet R standardmässig den **Welch-t-Test.**
-
-```{r, echo=TRUE, eval=FALSE}
-t.test(pre4 ~ group_all, 
-       data = dat_full_below_above)
-```
-
-<br>
-
-Der Welch-t-Test erlaub unterschiedliche Varianzen in den Gruppen.
-
-<br>
-
-Der **klassische t-Test** setzt Varianzhomogenität voraus:
-
-```{r, echo=TRUE, eval=FALSE}
-t.test(pre4 ~ group_all, 
-       data = dat_full_below_above, 
-       var.equal = TRUE)
-```
-
-<br>
-
-**Praktische Empfehlung:**\
-Wenn ihr unsicher seid, verwendet den Welch-t-Test. Er ist bei ungleichen Varianzen robuster. Am besten schaut ihr euch die Varianzhomogenität aber mit den Levene Test an.
-
-------------------------------------------------------------------------
-
-## Inferenzstatistik: t-Test
-
-### **Unser Beispiel**
-
-<br>
-
-**Für unser Beispiel:**
-
-t-Test für unabhängige Stichproben
-
-```{r, eval=TRUE, echo=TRUE}
-t.test(pre4 ~ group_all, data = dat_full_below_above, var.equal = TRUE)
-```
-
-------------------------------------------------------------------------
-
-## Inferenzstatistik: t-Test
-
-### Wichtige Bestandteile im Output
-
-<br>
-
-Ein typischer t-Test-Output enthält:
-
--   `t`: Teststatistik (7.985)
-
--   `df`: Freiheitsgrade (104)
-
--   `p-value`: Signifikanztest (\< .001)
-
--   `confidence interval`: Konfidenzintervall des Mittelwertsunterschieds \[20.25; 33.63\]
-
--   `sample estimates`: Mittelwerte der Gruppen (59.66 vs. 32.72)
-
-------------------------------------------------------------------------
-
-## Inferenzstatistik: t-Test
-
-### Interpretation des t-Tests
-
-<br>
-
-**Statistisches Ergebnis**
-
-t(104) = 7.98, p \< .001
-
-Der Gruppenunterschied ist statistisch signifikant.
-
-<br>
-
-**Inhaltliche Interpretation**
-
-Personen in der Gruppe `above` schätzen ihre kommende Leistung im Pattern Copy Task höher ein als Personen in der Gruppe `below`.
-
-<br>
-
-**Aber:**\
-Der p-Wert sagt noch nicht, wie gross der Unterschied ist. Dafür brauchen wir zusätzlich eine Effektgrösse.
-
-------------------------------------------------------------------------
-
-## Inferenzstatistik: t-Test
-
-### Effektgrösse: Cohen's d
-
-<br>
-
-Ein signifikanter p-Wert zeigt, dass ein Unterschied statistisch nachweisbar ist.
-
-Er sagt aber nicht, wie gross dieser Unterscheid ist.
-
-<br>
-
-Deshalb berechnen wir zusätzlich Cohen's d.
-
-```{r, echo=TRUE, eval=FALSE}
-effsize::cohen.d(pre4 ~ group_all, 
-                 data = dat_full_below_above)
-```
-
-<br>
-
-**Grobe Orientierung**
-
--   d ≈ 0.20: kleiner Effekt
-
--   d ≈ 0.50: mittlerer Effekt
-
--   d ≈ 0.80: grosser Effekt
-
-------------------------------------------------------------------------
-
-## Inferenzstatistik: t-Test
-
-### Interpretation von Cohen's d
+**Mit `t.test()` prüfen wir den Mittelwertsunterschied zwischen den beiden Gruppen**
 
 <br>
 
 ```{r, echo=TRUE, eval=TRUE}
-effsize::cohen.d(pre4 ~ group_all, 
-                 data = dat_full_below_above)
+ttest_mmq <- t.test(
+  mmq_mean ~ group,
+  data = mmq_two,
+  var.equal = TRUE
+)
+
+ttest_mmq
 ```
 
-**Interpretation**
+<br>
 
-Der Gruppenunterschied ist gross.
-
--   Cohen’s d = 1.55, 95%-KI \[1.12, 1.99\]
-
-**Inhaltlich:**\
-Die Gruppen unterscheiden sich nicht nur statistisch signifikant, sondern auch deutlich in ihrer erwarteten PCT-Leistung.
+Die Formel `AV ~ Gruppe` kennen wir bereits aus der Regression. Sie beschreibt, welche Variable in Abhängigkeit von welcher Gruppierung untersucht wird.
 
 ------------------------------------------------------------------------
 
-## **Heute haben wir...**
+## Wie interpretieren wir das Ergebnis?
 
-... uns die simulierten Datensätze für die Abschlussarbeit angeschaut.
+**Wir betrachten die beobachtete Differenz, den statistischen Test und die Unsicherheit**
 
-...Korrelationen, Regressionen und *t*-Tests gerechnet.
+<br>
+
+![](../../images/EH12_t_Test_Interpretation.png){fig-align="center" width="95%"}
+
+<br>
+
+Die Below-Gruppe (*M* = 2.27, *SD* = 0.79) weist einen statistisch signifikant niedrigeren MMQ-Mittelwert auf als die Above-Gruppe (*M* = 2.67, *SD* = 0.57), *t*(104) = -2.98, *p* = .004.
 
 ------------------------------------------------------------------------
 
-## Hausübung
+## Wie gross ist der Unterschied?
 
-R-Übung III bis 27.05.26 –\> auf diese letzte Hausübung gibt es kein Feedback
+**Cohen's d beschreibt den Mittelwertsunterschied in Standardabweichungseinheiten**
+
+<br>
+
+![](../../images/EH12_t_Test_Cohen.png){fig-align="center" width="95%"}
+
+# One-Way ANOVA: Unsere drei Feedbackgruppen vergleichen
+
+**1. Gruppen beschreiben und visualisieren**
+
+**2. Gesamtunterschied statistisch prüfen**
+
+**3. Ergebnis interpretieren und Effektstärke einordnen**
+
+**4. Einzelne Gruppenunterschiede untersuchen**
+
+------------------------------------------------------------------------
+
+## Alle drei Gruppen gemeinsam
+
+**Unsere Forschungsfrage:** Unterscheiden sich die drei Feedbackgruppen hinsichtlich ihrer Zufriedenheit mit den eigenen Gedächtnisfähigkeiten?
+
+<br>
+
+![](../../images/EH12_Omnibustest.png){fig-align="center" width="95%"}
+
+<br>
+
+Die One-Way ANOVA ist ein **Omnibus-Test (Gesamttest)**: Sie prüft, ob alle Populationsmittelwerte gleich sind - aber noch nicht, welche Gruppen sich unterscheiden.
+
+------------------------------------------------------------------------
+
+## Warum heisst es Varianzanalyse?
+
+**Um Mittelwertsunterschiede zu beurteilen, betrachten wir die Streuung zwischen und innerhalb der Gruppen**
+
+<br>
+
+![](../../images/EH12_Varianzanalyse.png){fig-align="center" width="95%"}
+
+------------------------------------------------------------------------
+
+## Welche Voraussetzungen hat die ANOVA?
+
+**Viele Voraussetzungen kennen wir bereits vom t-Test für unabhängige Stichproben**
+
+<br>
+
+::: {style="font-size:0.85em;"}
+| Voraussetzung | Worauf achten wir |
+|----|----|
+| **Quantitative AV** | MMQ-Skalenwert ist numerisch |
+| **Unabhängige Beobachtungen** | Beobachtungen verschiedener Personen sind unabhängig |
+| **Normalverteilungsannahme** | Fehler sind innerhalb der Gruppen annährend normalverteilt (Q-Q-Plot) |
+| **Keine stark einflussreichen Beobachtungen** | Einzelne extreme Werte sollen Ergebnis nicht unangemessen beeinflussen (Boxplots und Einzelwerte) |
+| **Varianzhomogenität** | Klassische ANOVA setzt gleiche Populationsvarianzen voraus (Levene-Test) |
+:::
+
+<br>
+
+**Abschlussarbeit:** Eine formale Voraussetzungsprüfung ist **optional**, da in der Originalstudie keine systematischen Prüfungen berichtet werden.
+
+Werden Voraussetzungen überprüft, müssen die Ergebnisse interpretiert und relevante Verletzungen berücksichtigt werden.
+
+------------------------------------------------------------------------
+
+## Berechnung der One-Way ANOVA in R
+
+**Unterschiedliche Funktionen können dasselbe statistische Verfahren umsetzen**
+
+<br>
+
+```{r, echo=TRUE}
+anova_mmq <- afex::aov_4(
+  mmq_mean ~ group + (1 | code),
+  data = dat_full
+)
+```
+
+<br>
+
+**Fixed Effekt:** `group`
+
+→ Dieser Effekt interessiert uns
+
+→ Between-Subjects-Faktor mit drei Stufen
+
+**Random Intercept:** `(1 | code)`
+
+→ Irrelevant bei One-Way ANOVA, wird aber von der Funktion `afex` verlangt.
+
+------------------------------------------------------------------------
+
+## Interpretation des ANOVA-Outputs
+
+**Omnibus-Test liefert ein statistisches Ergebnis für den gesamten Faktor Feedbackgruppe**
+
+<br>
+
+```{r, echo=TRUE}
+summary(anova_mmq)
+```
+
+<br>
+
+Die mittlere Zufriedenheit mit den eigenen Gedächtnisfähigkeiten unterscheidet sich statistisch signifikant zwischen den Feedbackgruppen, *F*(2, 156) = 7.08, *p* = .001.
+
+<br>
+
+→ Wir wissen nun, dass nicht alle Populationsmittelwerte gleich sind. Welche Gruppen sich unterscheiden, wissen wir noch nicht!
+
+------------------------------------------------------------------------
+
+## Wie gross ist der Gruppeneffekt?
+
+**Eta-Quadrat beschreibt, welcher Anteil der Streuung einem Effekt zugeordnet werden kann**
+
+<br>
+
+Bei ANOVAs werden häufig Varianten von η2 berichtet.
+
+<br>
+
+**Grundidee**
+
+$$
+\eta^2 = \frac{\text{erklärte Varianz}}{\text{gesamte Varianz}}
+$$
+
+<br>
+
+**Inhaltliche Frage:** Wie viel Varianz in der abhängigen Variable wird durch den Faktor erklärt?
+
+<br>
+
+→ Haltet im Datenanalyseplan fest, welche Effektstärkenvariante ihr berechnet, und benennt diese auch bei der Ergebnisberichterstattung eindeutig.
+
+------------------------------------------------------------------------
+
+## Effektstärken in R berechnen
+
+**Mit dem Package `effectsize` können Effektstärken direkt aus dem Modell berechnet werden**
+
+<br>
+
+**Generalisiertes η²**
+
+```{r, echo=TRUE}
+eta_squared(anova_mmq, generalized = TRUE)
+```
+
+**Partielles η²**
+
+```{r, echo=TRUE}
+eta_squared(anova_mmq, partial = TRUE)
+```
+
+In unserer einfachen One-Way ANOVA sind ungefähr 8 % der beobachteten Varianz der MMQ-Werte den Unterschieden zwischen den Feedbackgruppen zugeordnet.
+
+------------------------------------------------------------------------
+
+## Welche Gruppen unterscheiden sich?
+
+**Omnibus-Test beantwortet globale Frage - Paarvergleiche beantworten spezifische Fragen**
+
+<br>
+
+![](../../images/EH12_Omnibus_Paar.png){fig-align="center" width="95%"}
+
+<br>
+
+Eine signifikante ANOVA bedeutet nicht, dass sich alle Gruppen signifikant voneinander unterscheiden.
+
+------------------------------------------------------------------------
+
+## Post-hoc-Tests: 2 mögliche Wege
+
+**Unterschiedliche Berechnungswege beantworten dieselben inhaltlichen Vergleichsfragen**
+
+<br>
+
+![](../../images/EH12_Post_hoc.png){fig-align="center" width="95%"}
+
+<br>
+
+Wählt einen der beiden Wege. Ihr müsst dieselben Paarvergleiche nicht zweimal berechnen.
+
+------------------------------------------------------------------------
+
+## Weg A: Einzelne t-Tests
+
+**Wir übertragen das bereits bekannte Vorgehen auf die drei vorgesehenen Gruppenpaare**
+
+<br>
+
+**1. Die jeweiligen Gruppenpaare auswählen**
+
+```{r, echo=TRUE}
+mmq_bc <- dat_full |>
+  filter(group %in% c("below", "control"))
+
+mmq_ba <- dat_full |>
+  filter(group %in% c("below", "above"))
+
+mmq_ca <- dat_full |>
+  filter(group %in% c("control", "above"))
+```
+
+<br>
+
+**2. Für jedes Gruppenpaar einen t-Test berechnen**
+
+```{r, echo=TRUE}
+t_bc <- t.test(mmq_mean ~ group, data = mmq_bc,
+               var.equal = TRUE)
+
+t_ba <- t.test(mmq_mean ~ group, data = mmq_ba,
+               var.equal = TRUE)
+
+t_ca <- t.test(mmq_mean ~ group, data = mmq_ca,
+               var.equal = TRUE)
+```
+
+------------------------------------------------------------------------
+
+## Weg B: Modellbasierte Paarvergleiche
+
+**Wir nutzen das bereits geschätzte ANOVA-Modell für die weiteren Gruppenvergleiche**
+
+<br>
+
+**1. Geschätzte Gruppenmittelwerte bestimmen**
+
+```{r, echo=TRUE}
+emm_mmq <- emmeans::emmeans(
+  anova_mmq, ~ group
+)
+```
+
+<br>
+
+**2. Mittelwerte paarweise vergleichen**
+
+```{r, echo=TRUE}
+pairs_mmq <- pairs(
+  emm_mmq,
+  adjust = "none"
+)
+
+pairs_mmq
+```
+
+------------------------------------------------------------------------
+
+## Wie gross sind die einzelnen Unterschiede?
+
+**Unabhängig vom gewählten Berechnungsweg ergänzen wir die Paarvergleiche mit Cohen's d**
+
+<br>
+
+```{r, echo=TRUE}
+d_bc <- effectsize::cohens_d(
+  mmq_mean ~ group,
+  data = mmq_bc,
+  pooled_sd = TRUE
+)
+
+d_ba <- effectsize::cohens_d(
+  mmq_mean ~ group,
+  data = mmq_ba,
+  pooled_sd = TRUE
+)
+
+d_ca <- effectsize::cohens_d(
+  mmq_mean ~ group,
+  data = mmq_ca,
+  pooled_sd = TRUE
+)
+```
+
+<br>
+
+Eta-Quadrat beschreibt die Grösse des Gesamteffekts; Cohen's d beschreibt die Grösse eines einzelnen Mittelwertsunterschieds.
+
+------------------------------------------------------------------------
+
+## Was zeigen unsere Paarvergleiche?
+
+**Zwischen welchen Feedbackgruppen bestehen Unterschiede und wie gross sind diese?**
+
+<br>
+
+![](../../images/EH12_Abschlussinterpretation.png){fig-align="center" width="95%"}
+
+<br>
+
+Die Below-Gruppe weist eine signifikant geringere Zufriedenheit mit den eigenen Gedächtnisfähigkeiten auf als die Kontrollgruppe und die Above-Gruppe. Zwischen Control und Above zeigt sich kein statistisch signifikanter Unterschied.
+
+------------------------------------------------------------------------
+
+## Zurück zum Datenanalyseplan
+
+**Statistische Entscheidungen müssen nachvollziehbar geplant, umgesetzt und dokumentiert werden**
+
+<br>
+
+![](../../images/EH12_Datenanalyseplan.png){fig-align="center" width="95%"}
+
+<br>
+
+Ihr haltet im Datenanalyseplan für sämtliche statistischen Untersuchungen eure Entscheidungen für das geplante Vorgehen fest.
+
+------------------------------------------------------------------------
+
+## 6 One-Way ANOVAs in unserem Projekt
+
+**Der Gruppenfaktor bleibt gleich - die AV verändert sich**
+
+<br>
+
+::: {style="font-size:0.85em;"}
+| Untersuchungsgegenstand        | Abhängige Variable  |
+|--------------------------------|---------------------|
+| Modellfensteröffnungen         | `mean_rl_all`       |
+| Initial korrekt kopierte Items | `mean_e1_all`       |
+| Initiale Enkodierdauer         | `mean_d1_all`       |
+| Trial Duration                 | `mean_d_all`        |
+| Arbeitsgedächtnisleistung      | `cvstm_propcorrect` |
+| MMQ-Zufriedenheit              | `mmq_mean`          |
+:::
+
+<br>
+
+Die vorgesehenen MMQ-Paarvergleiche werden unabhängig von der Signifikant des Omnibus-Tests durchgeführt. Für die übrigen fünf ANOVAs werden keine zusätzlichen Paarvergleiche verlangt (ausser ihr spezifiziert dies ausdrücklich im Datenanalyseplan für signifikante ANOVAs).
+
+------------------------------------------------------------------------
+
+## Nun: Hands-on 6B
+
+![](../../images/EH12_Hands_on.png){fig-align="center" width="95%"}
