@@ -1,0 +1,80 @@
+---
+title: "R-Hausübung 2"
+subtitle: "Von zwei Datensätzen zur statistischen Auswertung"
+lang: de-CH
+format:
+  html:
+    toc: true
+    toc-depth: 2
+---
+
+In der zweiten R-Hausübung setzt du die im Seminar behandelten Schritte der Datenaufbereitung und -analyse **eigenständig an einem zusammenhängenden, simulierten Forschungsprojekt** um. Du führst zwei Datensätze zusammen, visualisierst die Lernleistung über die Zeit und untersuchst die subjektive Lernsicherheit und die objektive Lernleistung mithilfe von Varianzanalysen. Im Zentrum stehen ein nachvollziehbarer Lösungsweg und die inhaltliche Interpretation deiner Ergebnisse.
+
+::: {.callout-important title="Abgabe und Bewertung"}
+**Abgabefrist:** Sonntag, **20. Dezember 2026, 23:55 Uhr**\
+**Abgabeort:** **ILIAS**\
+**Bearbeitungszeit:** ca. **80 Minuten** für die Pflichtaufgaben inklusive Kontrolle und Rendern (angestrebte Obergrenze: 90 Minuten)\
+**Bewertung:** maximal **4 Punkte**
+:::
+
+## Arbeitsauftrag
+
+Bearbeite die Aufgaben in der mitgelieferten Quarto-Datei selbstständig. Du untersuchst die Daten einer fiktiven Studie zu Lernstrategien. Die Daten sind vollständig und bereits bereinigt. Du beginnst direkt mit dem Import und Merge. Anschliessend bereitest du die Daten für die Analysen auf und führst eine One-Way ANOVA zur subjektiven Lernsicherheit bei T2 sowie eine 2 × 3 Mixed ANOVA zur objektiven Lernleistung durch. Beide Analysen werden durch passende weiterführende Vergleiche ergänzt.
+
+Nutze die Seminarunterlagen und wähle geeignete Werkzeuge für die jeweiligen Schritte. Halte deine Entscheidungen und statistischen Interpretationen kurz und verständlich fest. Eine zusätzliche Datenbereinigung, eine Prüfung der statistischen Voraussetzungen oder ausführliche Ergebnisberichte sind nicht erforderlich. Die vorbereiteten Ergebnistabellen im Quarto-Dokument kannst du direkt ausfüllen; kurze Interpretationen genügen.
+
+Für die Auswertung gelten folgende Festlegungen:
+
+-   Verwende ein Signifikanzniveau von $\alpha = .05$.
+-   Für die Post-hoc-Tests kannst du zwischen unabhängigen t-Tests und modellbasierten Paarvergleichen mit `emmeans()` und `pairs()` wählen. Ein Berechnungsweg pro Aufgabe genügt.
+-   Berechne für die ANOVAs sowie für jeden einzelnen Post-hoc-Vergleich (auch bei nicht signifikanten Ergebnissen) eine geeignete, im Seminar behandelte Effektstärke. Benenne die verwendete Effektstärke eindeutig.
+-   Verwende bei den Post-hoc-Tests **unkorrigierte p-Werte**. Bei `pairs()` verwendest du dazu `adjust = "none"`. Der Verzicht auf eine Korrektur für multiples Testen ist eine bewusste Vereinfachung für diese Hausübung.
+
+## Aufbau der Hausübung
+
+| Aufgabe | Inhalt | Richtzeit |
+|----|----|---:|
+| 1 | Datenimport und Merge | 8 Min. |
+| 2 | Wide-to-Long-Transformation | 7 Min. |
+| 3 | Deskriptive Statistik und Visualisierung | 12 Min. |
+| 4 | One-Way ANOVA zur Lernsicherheit mit Post-hoc-Tests und Effektstärken | 18 Min. |
+| 5 | Mixed ANOVA zur Lernleistung mit Gruppenvergleichen pro Messzeitpunkt und Effektstärken | 28 Min. |
+| Abschluss | Kontrolle und Rendern | 5 Min. |
+|  | **Total (inkl. Abschluss)** | **78 Min.** |
+
+In Aufgabe 5 untersuchst du analog zu Grinschgl et al. (2021) die Gruppenunterschiede getrennt für T1 und T2. Du ordnest kurz ein, welche Aussagen diese Vergleiche erlauben. Eine freiwillige, nicht bewertungsrelevante Zusatzaufgabe behandelt direkte Vergleiche der Veränderungen zwischen den Gruppen. Sie zählt nicht zur Richtzeit. Die vollständigen Aufgabenstellungen findest du im Quarto-Dokument des Studierendenpakets.
+
+Die Richtzeiten dienen der Orientierung und ergeben insgesamt rund 80 Minuten. Die angestrebte Obergrenze von 90 Minuten berücksichtigt zusätzliche Zeit für das Nachschlagen in den Seminarunterlagen oder kleinere Schwierigkeiten mit R.
+
+## Materialien herunterladen
+
+[**ZIP-Paket für R-Hausübung 2 herunterladen**](downloads/hausuebung_2_studierendenpaket.zip)
+
+Das ZIP-Paket enthält ein vorbereitetes RStudio-Projekt, die Quarto-Aufgabenstellung und die beiden Rohdatensätze.
+
+## So startest du
+
+1.  Lade das ZIP-Paket herunter und entpacke es vollständig.
+2.  Öffne `hausuebung_2.Rproj` in RStudio.
+3.  Öffne `hausuebung_2_studierende.qmd`. Dort findest du alle fachlichen Aufgaben, Informationen zur Studie und die vorgesehenen R-Codeblöcke.
+4.  Ergänze deinen R-Code und deine kurzen Antworten direkt im Quarto-Dokument. Lass die Dateien in `data/raw/` unverändert.
+5.  Kontrolliere deine Arbeit und rendere das Dokument als HTML-Datei.
+
+::: {.callout-tip title="Wenn eine Aufgabe nicht vollständig gelingt"}
+Zeige deinen bisherigen Lösungsversuch und beschreibe kurz, was nicht funktioniert. Falls eine fehlerhafte Codezeile das Rendern verhindert, kannst du sie nach einem dokumentierten Versuch auskommentieren. Uns ist ein nachvollziehbarer eigener Lösungsweg wichtiger als eine scheinbar perfekte, nicht erklärbare Lösung.
+:::
+
+## Was musst du auf ILIAS abgeben?
+
+Gib ein ZIP-Archiv mit deinem vollständigen RStudio-Projektordner ab, beispielsweise `Nachname_Vorname_RHU2.zip`. Darin sollen die bearbeitete Quarto-Datei, die gerenderte HTML-Datei (sofern das Rendern gelingt), die RStudio-Projektdatei und beide unveränderten Rohdatensätze enthalten sein. Lade nicht nur die HTML-Datei hoch.
+
+## Worauf achten wir bei der Bewertung?
+
+| Schwerpunkt | Darauf achten wir |
+|----|----|
+| Datenaufbereitung | Korrekter Import, Merge und geeignete Datenstruktur |
+| Deskriptive Statistik | Korrekte Kennwerte, verständliche Visualisierung und Beschreibung |
+| Inferenzstatistik | Korrekte ANOVAs und Post-hoc-Vergleiche, geeignete Effektstärken für alle Effekte und Paarvergleiche sowie korrekte inhaltliche Interpretation |
+| Reproduzierbarkeit und Code-Qualität | Verständliche Objektnamen, logische Reihenfolge und möglichst vollständig ausführbares Quarto-Dokument |
+
+Du musst keine zusätzlichen statistischen Verfahren recherchieren. Alternative geeignete R-Funktionen sind selbstverständlich erlaubt.

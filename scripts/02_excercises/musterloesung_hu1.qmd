@@ -1,5 +1,5 @@
 ---
-title: "Musterlösung R-Hausübung 1"
+title: "Mögliche Musterlösung R-Hausübung 1"
 subtitle: "Vom Rohdatensatz zu nachvollziehbaren Skalenwerten"
 author: "Laura Hirt"
 lang: de-CH
@@ -14,6 +14,8 @@ execute:
 editor: source
 ---
 
+**Wichtig:** Es handelt sich hierbei um eine mögliche Musterlösung von vielen. Eure Lösung darf durchaus von unserer Variante abweichen! Es sind verschiedene alternative Wege möglich. Wichtig ist uns, dass ihr euer Vorgehen verstanden und kommentiert habt.
+
 In dieser Hausübung bearbeitest du einen **simulierten Fragebogendatensatz**: Du untersuchst die Rohdaten, bereitest sie auf, beschreibst die Stichprobe und berechnest schliesslich Skalenwerte. Halte deine Überlegungen und Kontrollergebnisse dort fest, wo danach gefragt wird.
 
 ## Informationen zum Datensatz
@@ -21,7 +23,7 @@ In dieser Hausübung bearbeitest du einen **simulierten Fragebogendatensatz**: D
 Der Datensatz enthält demografische Angaben und 44 Items aus fünf Big-Five-Bereichen. **Alle Daten sind erfunden** und eignen sich nicht für inhaltliche Aussagen über reale Personen oder psychologische Zusammenhänge.
 
 | Variable(n) | Bedeutung |
-|----|----|
+|------------------------------------|------------------------------------|
 | `Gender` | Selbstberichtete Geschlechtskategorie (`female`, `male`, `non-binary`, `other`); leere Zellen bedeuten fehlende Angaben. |
 | `Age` | Alter in Jahren. In die Auswertung werden schlussendlich nur Personen ab 18 Jahren eingeschlossen. |
 | `Ort`, `Ort_2` | Zwei im Datenexport enthaltene Spalten mit Postleitzahlangaben. |
@@ -64,9 +66,14 @@ dat_raw <- readr::read_delim(
 dim(dat_raw)
 glimpse(dat_raw)
 summary(dat_raw)
+unique(dat_raw$extra_1)
 ```
 
-**Meine Bestandsaufnahme:** Der Datensatz verfügt über 45 Observationen und 48 Variablen. Nebst einigen demographischen Angaben zur Person enthält er insgesamt 44 Items zu den fünf Big-Five-Dimensionen. Dabei verfügt jede der Dimensionen über 9 Items, nur Openness über 8. Es sind einige invers-codierte Items sowie fehlende Werte ersichtlich.
+**Meine Bestandsaufnahme:** Der Datensatz verfügt über 45 Observationen und 48 Variablen. Neben vier demographischen Angaben zur Person enthält er insgesamt 44 Items zu den fünf Big-Five-Dimensionen. Dabei verfügt jede der Dimensionen über 9 Items, nur Openness über 8.
+
+Die Items liegen zunächst als Antworttexte vor. Beim Item `extra_1` kommen alle fünf Antwortkategorien vor: "Stimme gar nicht zu", "Stimme eher nicht zu", "Neutral", "Stimme eher zu" und "Stimme voll und ganz zu".
+
+Insgesamt elf Items sind invers formuliert und durch die Endung `_r` gekennzeichnet. Diese Items wurden noch nicht umgepolt. Zudem enthält der Datensatz fehlende Werte.
 
 ## Aufgabe 2: Daten prüfen und bereinigen
 
@@ -247,7 +254,7 @@ sum(is.na(dat_clean$extra_9))
 
 **4.2** Für diese Hausübung sollen Personen mit einzelnen fehlenden Itemantworten **nicht pauschal ausgeschlossen** und fehlende Angaben zu `Gender` **nicht durch eine erfundene Kategorie ersetzt** werden.
 
-**Begründe diese Entscheidungen in 1–2 Sätzen:** Fehlende Einzelwerte bedeuten nicht, dass die gesamte Beobachtung unbrauchbar ist. Die übrigen Angaben der betroffenen Personen können weiterhin für die Datenanalyse verwendet werden.
+**Begründe diese Entscheidungen in 1–2 Sätzen:** Fehlende Einzelwerte bedeuten nicht, dass die gesamte Beobachtung unbrauchbar ist. Die übrigen Angaben der betroffenen Personen können weiterhin für die Datenanalyse verwendet werden. Fehlende Angaben zu `Gender` bleiben als NA erhalten, da eine erfundene Kategorie eine nicht erhobene Information vortäuschen würde.
 
 ## Aufgabe 5: Items umkodieren und umpolen
 
@@ -353,7 +360,9 @@ identical(
 
 **Kontrollfrage:** Was passiert bei der Umpolung mit dem Wert 1 und was mit `NA`?
 
-**Meine Antwort:**
+**Meine Antwort:** Bei der Umpolung wird der ursprüngliche Wert 1 zum Wert 5 (`6 - 1 = 5`). Ein fehlender Wert (`NA`) bleibt hingegen unverändernd fehlend, da die Berechnung `6 - NA` erneut `NA` ergibt.
+
+Die Kontrollschritte zeigen zudem, dass die fehlenden Werte erhalten geblieben sind und die nicht mit `_r` gekennzeichneten Variablen durch die Umpolung nicht verändert wurden.
 
 ## Aufgabe 6: Skalenmittelwerte berechnen
 
@@ -417,7 +426,7 @@ dat_scores |>
 
 Da die einzelnen Items Werte zwischen 1 und 5 annehmen, müssen auch die daraus berechneten Mittelwerte innerhalb dieses Wertebereichs liegen.
 
-Die Überprüfung der Skalen Extraversion und Offenheit zeigt, dass dies der Fall ist. Die Extraversion weist Werte zwischen 2.00 und 4.33 auf, während die Offenheit Werte zwischen 2.13 und 4.13 annimmt.
+Die Überprüfung der Skalen Extraversion und Offenheit zeigt, dass dies der Fall ist. Die Extraversion weist Werte zwischen 2.00 und 4.22 auf, während die Offenheit Werte zwischen 2.13 und 4.13 annimmt.
 
 Durch die Verwendung von `na.rm = TRUE` werden bei der Berechnung der Skalenmittelwerte einzelne fehlende Itemantworten nicht berücksichtigt. Der Mittelwert wird somit anhand der vorhandenen Antworten der jeweiligen Personen berechnet.
 

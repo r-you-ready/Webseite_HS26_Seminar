@@ -78,6 +78,10 @@ website:
             text: "Peer-Feedback Codebook (28.10.2026)"
           - href: scripts/02_excercises/hausuebung_1_webseite.qmd
             text: "R Übung I (18.11.2026)"
+          - href: scripts/02_excercises/musterloesung_hu1.qmd
+            text: "Mögliche Musterlösung R Übung I"
+          - href: scripts/02_excercises/hausuebung_2_webseite.qmd
+            text: "R Übung II (20.12.2026)"
       - href: scripts/04_misc/wettbewerb_cheatsheet.qmd
         text: "Wettbewerb: R-Cheatsheet"
       - href: scripts/04_misc/Bedarfsanalyse.qmd
