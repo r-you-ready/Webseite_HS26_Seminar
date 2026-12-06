@@ -1,6 +1,6 @@
 ---
-title: "R u Ready? FS2026 | Psychologie der Digitalisierung - Einheit 13"
-author: Sandra Grinschgl, Laura Hirt, Lars Schilling
+title: "R u Ready? HS2026 | Psychologie der Digitalisierung - Einheit 13"
+author: Sandra Grinschgl, Laura Hirt, Jan-Pierre Pahnke
 format: 
   revealjs:
     title-slide-attributes:
@@ -16,648 +16,534 @@ format:
     progress: true
     controls: true
     embed-resources: true
-bibliography: references.bib
-draft: true
+draft: false
 ---
 
 ```{r, echo = FALSE, message=FALSE, warning=FALSE}
 
 options(scipen = 999)
+
 library(tidyverse)
-library(palmerpenguins)
-library(apaTables)
-library(car)
 library(afex)
 library(emmeans)
 library(effectsize)
 
-penguins <- drop_na(palmerpenguins::penguins)
-
-bfi_10_data <- read_delim("raw/bfi_10_data.csv", delim = ";", escape_double = FALSE, trim_ws = TRUE)
-
+# dat_full aufbereiten
 dat_full <- read_csv("raw/dat_full.csv")
+dat_full <- dat_full |>
+  rename(group = group_all,
+         cvstm_sum = csvtm_sum) |>
+  mutate(
+    across(
+      c(pre1, pre2, pre3, pre4, post),
+      ~ .x * 10
+    ),
+    mmq_mean = rowMeans(across(question1:question18))
+  )
 
-dat_full_long <- dat_full |>
+dat_full <- dat_full |>
+  mutate(group = factor(group, levels = c("below", "control", "above")),
+         code = factor(code))
+
+dat_long <- dat_full |>
       pivot_longer(
         cols = c(pre1, pre4),
-        names_to = "time_rating",
+        names_to = "timepoint",
         values_to = "rating"
       )
 
-dat_full$group_all <- as.factor(dat_full$group_all)
-
-dat_full <- dat_full |>
-  mutate(pre1 = pre1*10,
-         pre2 = pre2*10,
-         pre3 = pre3*10,
-         pre4 = pre4*10)
+# dat_long aufbereiten
+dat_long <- dat_long |>
+  mutate(group = as.factor(group),
+         timepoint = factor(timepoint, levels = c("pre1", "pre4")),
+         code = as.factor(code))
 ```
 
 ## R u Ready? Reproduzierbare Datenaufbereitung und -analyse mit R
 
-FS 2026<br><br><br> **LV-Leitung**: PD Dr. Sandra Grinschgl / MSc. Laura Hirt<br> **Tutor**: BSc. Lars Schilling<br><br><br>**13. Einheit**, 20.05.2026
+HS 2026<br><br><br> **Seminarleitung**: Dr. Sandra Grinschgl<br> **Leitung beider Seminargruppen:** MSc. Laura Hirt<br> **Tutor**: BSc. Jan-Pierre Pahnke<br><br><br>**13. Einheit**, 09.12.2026
+
+![](images/ryouready_logo.png){fig-align="center" width="306"}
 
 ------------------------------------------------------------------------
 
-## Heute:
+## Was machen wir heute?
 
-::: {style="width:100%; height:80vh; background:#777; padding:20px; box-sizing:border-box; border-radius:10px; overflow:auto; "}
-```{=html}
-<embed
-    src="../../PDFs/Syllabus.pdf#view=FitH&navpanes=0&toolbar=0"
-    type="application/pdf"
-    style="width:100%; height:220vh; border:0; display:block; background:white;"
-  >
-```
-:::
+<br>
+
+-   Kurze Repetition: Omnibus-Test, Effektstärken und Paarvergleiche
+
+-   Mixed ANOVA: Gruppenunterschiede und Veränderungen über die Zeit
+
+-   Reproduktion der Mixed ANOVA aus Grinschgl et al. (2021)
+
+-   Welche weiterführenden Vergleiche beantworten welche Frage?
+
+-   Abschlussevaluation
+
+-   Hands-on: Unser bestehendes `analysis.qmd` vervollständigen
 
 ------------------------------------------------------------------------
 
-## Inhalte heute
+## Repetition: One-Way ANOVA
 
-<br>
+**Vom Omnibus-Test zu konkreten Gruppenunterschieden**
 
--   Fragen zur Abschlussarbeit
-
--   Gruppe Sandra: WH Regressionen & t-Tests
-
--   **Inferenzstatistik: ANOVA**
-
-    -   Von t-Tests zu ANOVAs
-
-    -   One-Way ANOVA und Mixed ANOVA
-
-    -   ANOVA-Output, Effektstärken und Post-hoc-Tests
-
-    -   Voraussetzungen, Verletzungen und Alternativen
-
-------------------------------------------------------------------------
-
-## Von t-Tests zu ANOVAs
-
-<br>
-
-**Kernidee:**
-
--   Ein t-Test vergleicht Mittelwerte zwischen zwei Gruppen.
-
--   Eine ANOVA erweitert diese Idee auf Designs mit:
-
-    -   mehr als zwei Gruppen
-
-    -   mehr als einem Faktor
-
-    -   Messwiederholungen
-
-    -   Kombinationen aus Between- und Within-Subject-Faktoren
-
-<br>
-
-**Beispiel:**
-
-Statt nur zu fragen: Unterscheidet sich Gruppe A von Gruppe B?...
-
-... fragen wir bei einer ANOVA: Unterscheiden sich die Mittelwerte zwischen drei oder mehr Gruppen?
-
-------------------------------------------------------------------------
-
-## ANOVA - Analysis of Variance (1)
-
-<br>
-
-Die ANOVA testet, ob sich **Mittelwerte zwischen Gruppen oder Bedingungen** systematisch unterscheiden.
-
-Dabei wird vereinfacht gefragt: Ist die Variation zwischen Gruppen grösser als die Variation innerhalb der Gruppen?
-
-<br>
-
-**Grundidee**
-
--   Gruppen unterscheiden sich stark voneinander\
-    → spricht gegen H₀
-
--   Werte innerhalb der Gruppen streuen stark\
-    → Unterschied wird unsicherer
-
--   Der **F-Wert** setzt diese beiden Informationen ins Verhältnis
-
-------------------------------------------------------------------------
-
-## ANOVA - Analysis of Variance (2)
-
-<br>
-
-**Nullhypothese**
-
-Alle Gruppenmittelwerte stammen aus Populationen mit gleichem Mittelwert.
-
-H0: μ1=μ2=μ3
-
-<br>​
-
-**Alternativhypothese**
-
-Mindestens ein Mittelwert unterscheidet sich von mindestens einem anderen.
-
-------------------------------------------------------------------------
-
-## Welche ANOVA bei welchem Design?
-
-<br>
-
-| Design | Fragestellung | Beispiel |
-|----|----|----|
-| **One-Way ANOVA** | Ein Faktor mit mehreren Gruppen | Unterscheiden sich drei Feedbackgruppen? |
-| Mehrfaktorielle ANOVA | Zwei oder mehr Faktoren (UVs) | Gibt es Effekte von Feedbackgruppe und Geschlecht? |
-| **Mixed ANOVA** | Kombination aus Within-Subject- und Between-Subject-Faktoren | Verändert sich ein Rating über die Zeit je nach Feedbackgruppe? |
-| MANOVA | Mehrere abhängige Variablen | Gruppenunterschiede in allen drei Cognitive Offloading Variablen |
-| ANCOVA | Gruppenvergleich mit Kovariate | Gruppenvergleich im Offloading-Verhalten unter Kontrolle von Performance Rating |
-
-<br>
-
-------------------------------------------------------------------------
-
-## Voraussetzungen der ANOVA
-
-<br>
-
-Damit die Ergebnisse einer klassischen ANOVA sinnvoll interpretierbar sind, sollten bestimmte Voraussetzungen ungefähr erfüllt sein:
-
--   **Unabhängigkeit der Beobachtungen**\
-    Messwerte verschiedener Personen sollten unabhängig voneinander sein.
-
--   **Normalverteilung der abhängigen Variable(n)**\
-    Besonders relevant bei kleinen Stichproben. (z.B. Schiefe und Kurtosis anschauen)
-
--   **Varianzhomogenität**\
-    Die Streuung sollte in den Gruppen ähnlich gross sein.\
-    → Prüfung z.B. mit dem **Levene-Test** (wie bei t-Test)
-
--   **Sphärizität bei Messwiederholungen**\
-    Relevant bei Within-Subject-Faktoren mit mindestens drei Stufen.\
-    → Prüfung z. B. mit dem **Mauchly-Test** (wird automatisch durchgeführt bei entsprechendem Design)
+![](../../images/EH13_Repetition.png){fig-align="center" width="100%"}
 
 ::: notes
-Sphärizität (auch *Zirkularität*) ist eine zusätzliche Annahme, die bei statistischen Verfahren mit Messwiederholung gemacht werden muss. Ist Sphärizität gegeben, so sind die [Varianzen](#0) der Differenzen aller Messpaare (daher aller Stufen der unabhängigen Variablen) der Messungen gleich, ähnlich [Homoskedastizität](#0). Sphärizität kann gemessen werden, wenn drei oder mehr Stufen der unabhängigen Variablen existieren.
+Letzte Woche haben wir gelernt, dass wir bei der One-Way ANOVA zuerst einen Omnibus-Test berechnen. Dieser prüft, ob sich die Gruppen insgesamt unterscheiden. Dazu berichten wir direkt eine Effektstärke, also wie gross der Gesamteffekt ist.
+
+Erst danach entscheiden wir, ob weitere Analysen nötig sind. Wenn der Omnibus-Test nicht signifikant ist, bleibt es bei diesem Gesamtergebnis.
+
+Wenn er signifikant ist, untersuchen wir mit Post-hoc-Tests, zwischen welchen Gruppen denn die Unterschiede genu liegen. Denn ein globaler Modelltest kann signifikant sein, auch wenn nicht alle Paarvergleiche signifikant sind.
+
+Dafür haben wir im Seminar zwei Wege kennengelernt: einzelne t-Tests oder modellbasierte Vergleiche mit emmeans() und pairs(). Auch für diese Paarvergleiche berichten wir wieder eine Effektstärke.
+
+Wichtig ist schliesslich, dass diese Entscheidungen nicht zufällig während der Analyse getroffen werden, sondern transparent im Analyseplan festgehalten werden.
+
+-\> Diese grundlegende Analyselogik bleibt auch bei der Mixed ANOVA bestehen. Allerdings erhalten wir nun nicht mehr nur einen Effekt, sondern zwei Haupteffekte und eine Interaktion. Entsprechend müssen wir uns bei den weiterführenden Vergleichen zunächst überlegen, welche inhaltliche Frage wir genauer untersuchen möchten.
 :::
 
 ------------------------------------------------------------------------
 
-## One-Way ANOVA: Beispiel
+## Wo befinden wir uns?
+
+**ANALYSIEREN: Mixed ANOVA**
 
 <br>
 
-**Fragestellung**
-
-Unterscheiden sich die drei Feedbackgruppen darin, wie häufig sie im PCT das Modellfenster öffnen?
+![](../../images/Workflow_EH13.png){fig-align="center" width="75%"}
 
 <br>
 
-**Abhängige Variable:** `mean_rl_all`\
-= durchschnittliche Anzahl der Modellfenster-Öffnungen über 20 Testdurchgänge
+**EH12:** Gruppenunterschiede (One-Way ANOVAs)
 
-**Unabhängige Variable:** `group_all`\
-= Feedbackgruppe (`below`, `control`, `above`)
+**EH13:** Gruppenunterschiede und Veränderungen (Mixed ANOVA)
 
-<br>​
+# Mixed ANOVA: Gruppen x Zeitpunkte
 
-Die ANOVA prüft zunächst nur:
+**1. Forschungsfrage und Untersuchungsdesign verstehen**
 
-**Gibt es irgendwo einen Mittelwertsunterschied zwischen den Gruppen?**
+**2. Leistungseinschätzungen beschreiben und visualisieren**
 
-→ Welche Gruppen sich genau unterscheiden, wird erst mit **Post-hoc-Tests** geprüft.
+**3. Haupteffekte und Interaktion statistisch prüfen**
+
+**4. Ergebnisse interpretieren und Effektstärken einordnen**
+
+**5. Weiterführende Fragestellungen mithilfe von Post-hoc-Tests untersuchen**
 
 ------------------------------------------------------------------------
 
-## One-Way ANOVA mit `afex`
+## Was untersucht Grinschgl et al. (2021)?
+
+**Beeinflusst das erhaltene Feedback die Veränderung der subjektiven Leistungseinschätzungen?**
 
 <br>
 
-1.  **Vorbereitung: Varianzhomogenität prüfen mit Levene-Test**
+::::: columns
+::: {.column width="60%"}
+![](../../images/EH13_Idee_Aufbau.png){fig-align="left" width="100%"}
+:::
+
+::: {.column width="40%"}
+![](../../images/EH13_Idee_Abbildung.png){fig-align="left" width="100%"}
+
+[Abbildung 3, Grinschgl et al. (2021). Mittelwerte ± SE.]{style="font-size:0.64em;"}
+:::
+:::::
+
+<br>
+
+**Unterscheiden sich die drei Feedbackgruppen darin, wie sich ihre Leistungseinschätzungen von Pre1 zu Pre4 verändern?**
+
+::: notes
+Bevor wir uns mit der Mixed ANOVA und deren Berechnung in R beschäftigen, schauen wir uns nochmals an, was die Studie eigentlich untersuchen wollte.
+
+Die Autorinnen interessierten sich unter anderem dafür, ob das erhaltene Leistungsfeedback die subjektiven Einschätzungen der eigenen Gedächtnisleistung beeinflussen.
+
+Dazu schätzten die VPN zunächst ihre erwartete Leistung ein. Diese erste Einschätzung, Pre1, erfolgte noch vor jeglichem Leistungsfeedback.
+
+Anschliessend bearbeiteten die VPN drei Gedächtnisaufgaben und erhielten abhängig von ihrer experimentellen Bedingung entweder unterdurchschnittliches, überdurchschnittliches oder gar kein Leistungsfeedback.
+
+Unmittelbar vor dem Pattern Copy Task wurde erneut erhoben, wie die Versuchspersonen ihre erwartete Leistung einschätzen. Diese Einschätzung bezeichnen wir als Pre4.
+
+In der Abbildung aus der Studie sehen wir, dass die Leistungseinschätzungen der drei Gruppen zu Beginn relativ ähnlich sind, sich im Verlauf des Experiments aber unterschiedlich entwickeln.
+
+-\> Unsere zentrale Frage ist deshalb nicht einfach, ob sich die drei Feedbackgruppen unterscheiden. Wir möchten vielmehr wissen, ob sie sich darin unterscheiden, wie sich ihre Leistungseinschätzungen über die Zeit verändern.
+
+Um diese Frage statistisch beantworten zu können, müssen wir sowohl die Gruppenzugehörigkeit als auch den Messzeitpunkt berücksichtigen. Genau dafür benötigen wir die Mixed ANOVA.
+:::
+
+------------------------------------------------------------------------
+
+## Warum brauchen wir eine Mixed ANOVA?
+
+**Unser Untersuchungsdesign kombiniert zwei unterschiedliche Arten von Faktoren**
+
+<br>
+
+![](../../images/EH13_Design.png){fig-align="center" width="95%"}
+
+::: notes
+Nachdem wir nun wissen, welche Forschungsfrage die Studie untersucht hat, schauen wir uns das zugrunde liegende Untersuchungsdesign genauer an.
+
+Im Unterschied zur One-Way ANOVA aus der letzten Woche betrachten wir heute nicht mehr nur einen Faktor, sondern zwei Faktoren gleichzeitig.
+
+-   Unser erster Faktor ist die **Feedbackgruppe**. Dieser Faktor hat drei Stufen: Below, Control und Above. Jede VPN gehört nur einer dieser drei Gruppen an. Wenn wir die Feebackgruppen miteinander vergleichen, vergleichen wir also unterschiedliche Personen. Deshalb sprechen wir hier von einem Between-Subjects-Faktor.
+
+-   Unser zweiter Faktor ist der **Messzeitpunkt**. Dieser hat in unserer Analyse zwei Stufen: pre1 und pre4. Im Unterschied zum ersten Faktor werden hier dieselben Personen zu beiden Zeitpunkten untersucht. Die beiden Messwerte einer Person sind deshalb nicht unabhängig voneinander. Wir sprechen von einem Within-Subjecs-Faktor bzw. einem Messwiederholungsfaktor.
+
+-   Unsere AV ist in beiden Fällen dieselbe: die subjektive Leistungseinschätzung, welche in unserem Long-Datensatz in der Variable rating gespeichert ist.
+
+-   Damit R weiss, welche beiden Messungen jeweils zur selben Person gehören, benötigen wir zusätzlich unsere Personen-ID code. Diese ist kein weiterer inhaltlicher Untersuchungsfaktor, sondern dient der korrekten Zuordnung der Messwiederholungen.
+
+-\> Wir haben somit zwei Messzeitpunkte und drei Feedbackgruppen. Daraus ergibt sich ein 2 x 3 Mixed Design, welches wir mit einer entsprechenden Mixed ANOVA analysieren. Der Begriff "Mixed" bezieht sich also darauf, dass wir einen Between-Subjects-Faktor und einen Within-Subject-Faktor miteinander kombinieren.
+
+Der grosse Vorteil dieses Verfahrens besteht darin, dass wir nicht nur Gruppenunterschiede und Veränderungen über die Zeit untersuchen können. Wir können auch prüfen, ob sich die Veränderungen über die Zeit zwischen den Feedbackgruppen unterscheiden - genau das interessiert uns in unserer Forschungsfrage.
+:::
+
+------------------------------------------------------------------------
+
+## Drei Effekte - drei unterschiedliche Fragen
+
+**Die Mixed ANOVA prüft zwei Haupteffekte und eine Interaktion innerhalb desselben statistischen Modells**
+
+<br>
+
+![](../../images/EH13_Drei_Effekte.png){fig-align="center" width="95%"}
+
+::: notes
+Wir haben nun gesehen, dass wir bei der Mixed ANOVA zwei unterschiedliche Faktoren gleichzeitig berücksichtigen: unsere Feedbackgruppe und unseren Messzeitpunkt.
+
+Während wir letzte Woche bei der One-Way ANOVA nur einen Effekt untersucht haben, erhalten wir bei der Mixed ANOVA drei verschiedene Effekte: zwei Haupteffekte und eine Interaktion.
+
+Wichtig ist, dass jeder dieser Effekte eine andere inhaltliche Frage beantwortet.
+
+-   Der erste Haupteffekt bezieht sich auf die **Feedbackgruppe**. Hier interessiert uns, ob sich unsere drei Gruppen grundsätzlich hinsichtlich ihrer Leistungseinschätzungen unterscheiden. Dabei mitteln wir über die beiden Messzeitpunkte. Wir unterscheiden also zunächst nicht zwischen pre1 und pre4.
+
+-   Der zweite Haupteffekt bezieht sich auf den **Messzeitpunkt**. Hier interessiert uns, ob sich die Leistungseinschätzungen insgesamt von pre1 zu pre4 verändern. Dabei mitteln wir über die drei Feedbackgruppen.
+
+-   Bei der **Interaktion** betrachten wir hingegen beide Faktoren gemeinsam. Uns interessiert nun, ob die Veränderung der Leistungseinschätzungen davon abhängt, welcher Feedbackgruppe eine Person angehört. Anders ausgedrückt: Verändern sich die Leistungseinschätzungen in allen drei Gruppen gleich stark oder zeigen die Gruppen unterschiedliche Entwicklungen?
+
+-   Genau diese letzte Frage steht in der Studie im Zentrum der Analyse der subjektiven Leistungseinschätzungen. Deshalb ist die Interaktion für unsere Forschungsfrage besonders relevant.
+
+-   Wir müssen dafür aber nicht drei separate ANOVAs berechnen. Alle drei Effekte werden innerhalb derselben Mixed ANOVA statistisch geprüft.
+
+-   Damit wir anschliessend den R-Output richtig verstehen und interpretieren können, schauen wir uns nun jeder dieser drei Effekte einzeln etwas genauer an.
+:::
+
+------------------------------------------------------------------------
+
+## Haupteffekt der Feedbackgruppe
+
+**Unterscheiden sich die Feedbackgruppen im Mittel über beide Messzeitpunkte?**
+
+<br>
+
+![](../../images/EH13_Haupteffekt1.png){fig-align="center" width="100%"}
+
+::: notes
+Beginnen wir mit dem Haupteffekt der Feedbackgruppe. Dieser entpricht von seiner Grundidee her am ehesten der One-Way ANOVA, die wir letzte Woche kennengelernt haben.
+
+-   Wir möchten wissen, ob sich unsere drei Feedbackgruppen insgesamt hinsichtlich ihrer subjektiven Leistungseinschätzungen unterscheiden. Neu haben wir allerdings zwei Messzeitpunkte pro Person.
+
+-   Um den Haupteffekt der Feedbackgruppe zu untersuchen, mitteln wir deshalb für jede Gruppe über die beiden Messzeitpunkte. In der Abbildung sind diese marginalen Mittelwerte durch die grösseren Punkte dargestellt. Diese Punkte entsprechen keinem zusätzlich erhobenen Messzeitpunkt, sondern symbolisieren den Durchschnitt über pre1 und pre4.
+
+-   Anhand unserer gerundeten Beispielwerte erhalten wir für die Below-Gruppe einen Mittelwert von 43, für die Kontrollgruppe einen Mittelwert von 51 und für die Above-Gruppe einen Mittelwert von 58.5.
+
+-   Mit dem Haupteffekt der Feedbackgruppe überprüfen wir nun die Nullhypothese, dass diese drei marginalen Mittelwerte in der Population gleich sind. Erhalten wir ein signifikantes Ergebnis, können wir daraus schliessen, dass sich mindestens zwei Feedbackgruppen in ihren durchschnittlichen Leistungseinschätzungen unterscheiden.
+
+-   Wichtig ist allerdings, dass wir damit weder wissen, welche Gruppen sich konkret unterscheiden, noch zu welchem Messzeitpunkt diese Unterschiede bestehen.
+:::
+
+------------------------------------------------------------------------
+
+## Haupteffekt des Messzeitpunkts
+
+**Verändern sich die Leistungseinschätzungen im Mittel über alle drei Gruppen?**
+
+<br>
+
+![](../../images/EH13_Haupteffekt2.png){fig-align="center" width="100%"}
+
+::: notes
+Beim zweiten Haupteffekt wechseln wir unsere Perspektive. Nun interessiert uns nicht mehr primär die Gruppenzuhegörigkeit, sondern der Messzeitpunkt.
+
+Wir möchten untersuchen, ob sich die Leistungseinschätzungen insgesamt von pre1 zu pre4 verändert haben, unabhängig davon, welcher Feedbackgruppe die Personen angehören. Damit meinen wir hier eine über die Gruppen gemittelte Veränderung.
+
+Während wir beim ersten Hupteffekt über beide Messzeitpunkte gemittelt haben, mitteln wir nun für jeden Messzeitpunkt über die drei Feedbackgruppen.
+
+Anhand unserer Beispielwerte erhalten wir bei pre1 einen marginalen Mittelwert von ungefähr 54.3 und bei pre4 einen marginalen Mittelwert von ungefähr 47.3. Insgesamt ergibt sich somit eine durchschnittliche Abnahme um sieben Prozentrangpunkte.
+
+Die hervorgehobene Linie in der Abbildung zeigt genau diese gemittelte Entwicklung.
+
+Mit dem Haupteffekt des Messzeitpunkts prüfen wir die Nullhypothese, dass die beiden marginalen Zeitmittelwerte in der Population gleich sind.
+
+Bei einem signifikanten Ergebnis können wir daraus schliessen, dass sich die Leistungseinschätzungen insgesamt zwischen den beiden Messzeitpunkten unterscheiden. Das bedeutet allerdings nicht, dass sich die Leistungseinschätzungen in jeder einzelnen Feedbackgruppe gleich stark oder überhaupt in dieselbe Richtung verändern. Wie wir in der Abbildung sehen können, nimmt die Leistungseinschätzung in der Above-Gruppe sogar zu, obwohl die gemittelte Leistungseinschätzung insgesamt abnimmt.
+
+Da unser Faktor Messzeitpunkt lediglich zwei Stufen aufweist, wissen wir bei einem signifikanten Haupteffekt bereits, zwischen welchen beiden Zeitpunkten der marginale Unterschied besteht. Weitere Post-hoc-Tests zum Haupteffekt des Messzeitpunkts sind deshalb nicht notwendig.
+:::
+
+------------------------------------------------------------------------
+
+## Interaktion: Gruppe x Zeitpunkt
+
+**Unterscheiden sich die Feedbackgruppen im Ausmass ihrer Veränderung?**
+
+<br>
+
+![](../../images/EH13_Interaktion.png){fig-align="center" width="100%"}
+
+::: notes
+Nachdem wir die beiden Haupteffekte betrachtet haben, kommen wir nun zur Interaktion. Diese ist für unsere Forschungsfrage besonders interessant.
+
+Bei den beiden Haupteffekten haben wir jeweils über den anderen Faktor gemittelt. Beim Haupteffekt der Feedbackgruppe haben wir über die Zeit gemittelt und beim Haupteffekt des Messzeitpunkts über die Feedbackgruppen.
+
+Bei der Interaktion interessiert und hingegen gerade das Zusammenspiel dieser beiden Faktoren. Wir möchten wissen, ob die Veränderung über die Zeit davon abhängt, welcher Feedbackgruppe eine Person angehört.
+
+Dazu betrachten wir die Veränderung innerhalb jeder Feedbackgruppe. Anhand unserer gerundeten Beispielwerte sehen wir, dass die Leistungseinschätzungen in der Below-Gruppe um 20 Punkte abnehmen, in der Kontrollgruppe um vier Punkte abnehmen und in der Above-Gruppe um drei Punkte zunehmen. Deskriptiv beobachten wir also sehr unterschiedliche Entwicklungen. Diese zeigen sich in unserer Abbildung durch die nicht parallelen Verläufe.
+
+Mit einem Interaktionseffekt prüfen wir nun, ob sich die mittleren Veränderungen zwischen den Feedbackgruppen statistisch signifikant unterscheiden. Unsere Nullhypothese besagt, dass die Veränderungen in allen drei Gruppen gleich gross sind.
+
+Ist die Interaktion signifikant, können wir daraus schliessen, dass sich mindestens zwei Gruppen hinsichtlich ihrer Veränderung unterscheiden. Wichtig ist allerdings auch hier, dass es sich zunächst um einen Omnibus-Test handelt. Wir wissen damit noch nicht, zwischen welchen Gruppenpaaren sich das Ausmass der Veränderung signifikant unterscheidet.
+
+Genau wie bei der One-Way ANOVA können wir deshalb weiterführende Vergleiche durchführen. Im Unterschied zur One-Way ANOVA gibt es bei der Mixed ANOVA allerdings verschiedene mögliche Anschlussfragen. Darauf kommen wir später noch ausführlich zurück.
+:::
+
+------------------------------------------------------------------------
+
+## Mixed ANOVA: Unsere Datengrundlage
+
+**Wir arbeiten mit unserem bereits aufbereiteten Long-Datensatz `dat_long`**
+
+<br>
+
+![](../../images/EH13_Datengrundlage.png){fig-align="center" width="100%"}
+
+::: notes
+Nachdem wir nun verstanden haben, welche drei Effekte die Mixed ANOVA prüft, können wir uns der praktischen Berechnung in R zuwenden.
+
+Nach der Datenaufbereitung liegen unsere Daten in zwei unterschiedlichen Formaten vor. Im Wide-Datensatz haben wir eine Zeile pro Person und für jeden Messzeitpunkt eine eigene Spalte.
+
+Für unsere Mixed ANOVA mit aov_4() benötigen wir hingegen den Long-Datensatz. Hier haben wir eine Zeile pro Person und Messzeitpunkt. Der Messzeitpunkt liegt dadurch als eigenständiger Faktor vor.
+
+Besonders wichtig ist auch unsere Personen-ID code. Anhand dieser Variable kann R erkennen, welche beiden Messwerte zur selben Person gehören.
+
+Diesen Datensatz haben wir bereits erstellt und in unser Analysis-Skript eingelesen. Wir müssen die Daten heute deshalb nicht nochmals transformieren.
+:::
+
+------------------------------------------------------------------------
+
+## Voraussetzungen der Mixed ANOVA
+
+**Was kennen wir bereits und was ist bei Messwiederholungen anders?**
+
+<br>
+
+![](../../images/EH13_Voraussetzungen.png){fig-align="center" width="100%"}
+
+::: notes
+Bevor wir die Mixed ANOVA berechnen, werfen wir noch einen kurzen Blick auf ihre statistischen Voraussetzungen.
+
+Ein grosser Teil ist uns bereits aus der letzten Einheit bekannt:
+
+-   Wir benötigen eine quantitative AV
+
+-   Annähernd normalverteile relevante Modellfehler
+
+-   Vergleichbare Fehlervarianzen zwischen den Gruppen
+
+-   und sollten auf stark einflussreiche Ausreisser achten.
+
+Bei unserem Design mit zwei Messzeitpunkten beziehen sich die Verteilungs- und Varianzannahmen insbesondere auf die Personenmittelwerte über beide Zeitpunkte und auf die individuellen Differenzwerte.
+
+Der entscheidende Unterschied zur One-Way ANOVA besteht bei der Unabhängigkeit der Beobachtungen. Wir gehen weiterhin davon aus, dass die verschiedenen VPN unabhängig voneinander sind. Die beiden Messwerte derselben Person dürfen hingegen miteinander zusammenhängen. Genau diese Abhängigkeit berücksichtigt die Mixed ANOVA.
+
+Eine weitere Voraussetzung bei Analysen mit Messwiederholung ist die Sphärizität. Diese bezieht sich auf die Varianzen der Differenzen zwischen den verschiedenen Messzeitpunkten. Relevant wird diese Voraussetzung allerdings erst dann, wenn wir mindestens drei Stufen unseres Messwiederholungsfaktors haben. In unserer Analyse vergleichen wir nur pre1 und pre4, womit es nur eine mögliche Differenz zwischen den Messzeitpunkten gibt und die Annahme daher automatisch erfüllt ist.
+:::
+
+------------------------------------------------------------------------
+
+## Schritt 1: Mixed ANOVA berechnen
+
+**Wie bei der One-Way ANOVA verwenden wir `aov_4()` aus dem Paket `afex`**
+
+<br>
 
 ```{r, echo=TRUE, eval=TRUE}
-leveneTest(mean_rl_all ~ group_all, data = dat_full)
-```
-
-→ Levene-Test nicht signifikant; keinen Hinweis auf verletzte Varianzhomogenität.
-
-<br>
-
-2.  **ANOVA berechnen**
-
-```{r, echo=TRUE}
-model_1 <- aov_4(mean_rl_all ~ group_all + (1 | code),
-                 data = dat_full
+mixed_anova <- afex::aov_4(
+  rating ~ group + (timepoint | code),
+  data = dat_long
 )
 ```
 
-**Fixed Effekt:** `group_all`
+<br>
 
-→ Dieser Effekt interessiert uns
+![](../../images/EH13_Formel.png){fig-align="center" width="100%"}
 
-**Random Intercept:** `(1 | code)`
-
-→ Irrelevant bei One-Way ANOVA, wird aber von der Funktion `afex` verlangt.
-
-:::: notes
 ::: notes
-Der Random Intercept (1 \| code) ist bei einer einfaktoriellen One-Way ANOVA irrelevant, weil jede Person nur einen einzigen Messwert für die AV hat. Die Personenvariabilität wird vom Residuum aufgefangen. Wäre nur relevant bei multilevel strukturen oder messwiederholungen. AFEX ist aber für mixed designs gebaut, und verangt deshalb einen random Intercept obwohl dieser keinemn effekt hat.
+Nachdem wir nun wissen, welche drei Effekte die Mixed ANOVA prüft und welche Voraussetzungen dabei gelten, können wir das statistische Modell in R berechnen.
+
+Dazu verwenden wir dieselbe Funktion wie bereits letzte Woche bei der One-Way ANOVA: aov_4() aus dem Paket afex. Wir müssen also keine neue Funktion kennenlernen, sondern nur unsere Modellformel an das Untersuchsungsdesign anpassen.
+
+Schauen wir uns die einzelnen Bestandteile der Modellformel genauer an:
+
+-   rating ist unsere AV, also die subjektive Leistungseinschätzung auf einer Skala von 0-100.
+
+-   group ist unser Between-Subjects-Faktor. Wie bereits bei der One-Way ANOVA vergleichen wir drei unterschiedliche Feedbackgruppen.
+
+-   (timepoint \| code) ist der neue Bestandteil unserer Modellformel. Damit teilen wir R mit, dass der Messzeitpunkt ein Within-Subjects-Faktor ist und dass die wiederholten Messungen anhand der Personen-ID code derselben Person zugeordnet werden müssen.
+
+-   Mit data = dat_long geben wir an, auf welcher Datengrundlage das Modell berechnet werden soll.
+
+Obwohl wir die Interaktion nicht explizit in unserer Modellformel angeben, berücksichtigt aov_4() bei dieser Schreibweise automatisch beide Haupteffekte sowie deren Interaktion.
+
+-\> Wir benötigen somit nur einen einzigen Funktionsaufruf, um alle drei zuvor besprochenen Effekte statistisch zu prüfen.
+:::
+
+------------------------------------------------------------------------
+
+## Was zeigt uns der ANOVA-Output
+
+**Ein Modell - drei statistische Tests**
+
+<br>
+
+:::::: columns
+:::: {.column width="48%"}
+::: {style="font-size: 0.80em;"}
+<br>
+
+```{r, echo=TRUE}
+summary(mixed_anova)
+```
 :::
 ::::
 
-------------------------------------------------------------------------
-
-## Output One-Way ANOVA interpretieren
-
-<br>
-
-```{r, echo=TRUE}
-model_1 <- aov_4(mean_rl_all ~ group_all + (1 | code),
-                 data = dat_full
-)
-
-summary(model_1)
-```
-
--   `num Df`, `den Df` = Freiheitsgrade
-
--   `F` = Teststatistik
-
--   `Pr(>F)` = p-Wert
-
--   `ges` = Effektstärke
-
-**Interpretation**
-
-→ Es gibt keinen Hinweis darauf, dass sich die Feedbackgruppen in der durchschnittlichen Anzahl an Modellfenster-Öffnungen unterscheiden.
-
-→ Deswegen werden auch keine Post-hoc-Tests durchgeführt!
-
-------------------------------------------------------------------------
-
-## Gleiche ANOVA, andere Packages
-
-<br>
-
-Eine One-Way ANOVA kann in R mit verschiedenen Funktionen berechnet werden.
-
-**Base R**
-
-```{r, echo=TRUE}
-model_aov <- aov(mean_rl_all ~ group_all, data = dat_full)
-summary(model_aov)
-```
-
-<br>
-
-**aov_ez**
-
-```{r, echo=TRUE}
-model_aov_ez <- aov_ez(
-  id = "code",
-  dv = "mean_rl_all",
-  between = "group_all",
-  data = dat_full
-)
-
-summary(model_aov_ez)
-```
+::: {.column width="52%"}
+![](../../images/EH13_Output.png){fig-align="center" width="100%"}
+:::
+::::::
 
 ::: notes
-**Wichtig**
+Nachdem wir unsere Mixed ANOVA berechnet und im Objekt mixed_anova gespeichert haben, können wir uns mit der Funktion summary() die Ergebnisse des statistischen Modells ausgeben lassen.
 
-Die Ausgabe sieht unterschiedlich aus, aber die zentralen Ergebnisse sind gleich:
+Der Output sieht grundsätzlich sehr ähnlich aus wie jener der One-Way ANOVA aus der letzten Woche. Der entscheidende Unterschied besteht darin, dass wir nun nicht mehr nur eine Zeile für unseren untersuchten Faktor erhalten, sondern drei Zeilen für unsere drei Effekte.
 
--   gleicher F-Wert
+-   In der ersten Zeile sehen wir den Haupteffekt der Feedbackgruppe
 
--   gleicher p-Wert
+-   In der zweiten Zeile den Haupteffekt des Messzeitpunkts
 
--   gleiche inhaltliche Schlussfolgerung
+-   Und in der dritten Zeile die Interaktion zwischen beiden Faktoren
 
-    Wir empfehlen euch `afex` zu verwenden, da dies bei uns auch in Statistik zu unterrichtet wird.
+Jede dieser Zeilen entspricht somit einer anderen Nullhypothese, die wir auf den vorherigen Folien bereits kennengelernt haben. Anhand des jeweiligen p-Werts beurteilen wir anschliessend, ob wir die entsprechende Nullhypothese bei unserem festgelegten Signifikanzniveau verwerfen können.
+
+Wichtig ist, dass uns weder der F-Wert noch der p-Wert unmittelbar etwas über die Richtung der Unterschiede verraten. Dafür müssen wir auf unsere deskriptiven Kennwerte und unsere Abbildung zurückgreifen.
+
+Ebenso möchten wir nicht nur wissen, ob ein Effekt statistisch signifikant ist, sondern auch, wie gross dieser Effekt ist. Deswegen werden wir anschliessend, genau wie bei der One-Way ANOVA, noch die entsprechenden Effektstärken bestimmen.
 :::
 
 ------------------------------------------------------------------------
 
-## Effektstärken bei ANOVAs
+## Ergebnisse der Mixed ANOVA
 
-<br>
+**Konnten wir die Ergebnisse von Grinschgl et al. (2021) reproduzieren?**
 
-**Ein signifikanter *p*-Wert sagt nur:** Unter H₀ wäre ein solches Ergebnis unwahrscheinlich.
+![](../../images/EH13_Interpretation.png){fig-align="center" width="100%"}
 
-<br>
+::: notes
+Nachdem wir nun wissen, wie wir unseren ANOVA-Output lesen, können wir unsere Ergebnisse mit den im Paper berichteten Werten vergleichen.
 
-Er sagt aber nicht, wie gross oder relevant der Effekt ist!
+Wir sehen, dass unsere F-Werte, Freiheitsgrade und Signifikanzentscheidungen mit den Ergebnissen von Grinschgl et al. übereinstimmen. Wir konnten somit die drei Omnibus-Tests der Mixed ANOVA erfolgreich reproduzieren.
 
-Dafür brauchen wir **Effektstärken**.
+Was bedeuten diese Ergebnisse nun inhaltlich? Dazu greifen wir nochmals auf die drei Fragen zurück, die wir zuvor gemeinsam erarbeitet haben:
 
-<br>
+-   Der signifikante Haupteffekt der Feedbackgruppe zeigt uns, dass sich mindestens zwei Gruppen in ihren über beide Messzeitpunkte gemittelten Leistungseinschätzungen unterscheiden.
 
-Bei ANOVAs werden häufig Varianten von η2 berichtet.
+-   Der signifikante Haupteffekt des Messzeitpunkts zeigt uns, dass sich die Leistungseinschätzungen insgesamt von pre1 zu pre4 verändern, wenn wir über alle drei Gruppen mitteln.
 
-<br>
+-   Für unsere Forschungsfrage ist allerdings insbesondere die signifikante Interaktion relevant. Sie zeigt uns, dass die Veränderung der Leistungseinschätzungen von der erhaltenen Feedbackbedingung abhängt. Wenn wir uns nochmals an unsere Abbildung erinnern, sehen wir, dass die Leistungseinschätzungen in der Below-Gruppe deutlich abnehmen, in der Kontrollgruppe leicht abnehmen und in der Above-Gruppe leicht zunehmen. Gerade dieses unterschiedliche Verlaufsmuster verdeutlicht, weshalb wir die beiden Haupteffekte nicht isoliert interpretieren sollten. Obwohl die Leistungseinschätzungen im Durchschnitt abnehmen, bedeutet dies nicht, dass sie in jeder einzelnen Gruppe abnehmen.
 
-**Grundidee**
-
-$$
-\eta^2 = \frac{\text{erklärte Varianz}}{\text{gesamte Varianz}}
-$$
-
-**Inhaltliche Frage**
-
-Wie viel Varianz in der abhängigen Variable wird durch den Faktor erklärt?
+-   Wir wissen nun, dass alle drei Effekte statistisch signifikant sind. Wie gross diese Effekte sind, wissen wir dadurch allerdings noch nicht. Deshalb berechnen wir im nächsten Schritt die entsprechenden Effektstärken.
+:::
 
 ------------------------------------------------------------------------
 
-## Generalisiertes und partielles η²
+## Effektstärken der Mixed ANOVA
 
-<br>
+**Warum unterscheiden sich die drei η²-Varianten jetzt?**
 
-Beide Masse beschreiben den Anteil erklärter Varianz, unterscheiden sich aber darin, welche Varianz als Vergleichsbasis verwendet wird.
+![](../../images/EH13_Effektstärken.png){fig-align="center" width="100%"}
 
-**Generalisiertes η² (`ges`) –\>** wird mit **`$anova_table`** ausgegeben
+::: notes
+Bereits letzte Woche haben wir kurz drei unterschiedliche Varianten von Eta-Quadrat kennengelernt: das klassische, das partielle und das generalisierte Eta-Quadrat.
 
--   berücksichtigt die gesamte relevante Varianz im Modell
+Bei unserer One-Way ANOVA haben alle drei Varianten denselben Wert ergeben. Das lag daran, dass unser Untersuchungsdesign sehr einfach war.
 
--   ist dadurch oft konservativer / kleiner
+Bei unserer Mixed ANOVA ist das nun anders. Wir betrachten mehrere Effekte gleichzeitig und haben aufgrund der Messwiederholung auch unterschiedliche Fehlerterme.
 
--   gut vergleichbar über verschiedene Designs hinweg
+Wir schauen uns das hier anhand der Interaktion aus der berechneten ANOVA an. Die Quadratsumme der Interaktion beträgt 7436. Diese Zahl bleibt bei allen drei Berechnungsvarianten identisch. Was sich verändert, ist die Bezugsgrösse, zu welcher wir diese Quadratsumme ins Verhältnis setzen.
 
-→ Wie gross ist der Effekt im Verhältnis zur gesamten Modellvarianz?
+-   Beim klassischen Eta-Quadrat beziehen wir die Quadratsumme der Interaktion auf die gesamte korrigierte Quadratsumme. Wir berücksichtigen also sämtliche untersuchten Effekte und beide Fehlerterme. Dadurch erhalten wir einen Wert von ungefähr 0.072.
 
-<br>
+-   Beim partiellen Eta-Quadrat berücksichtigen wir im Nenner hingegen nur die Quadratsumme der Interaktion und ihren zugehörigen Fehlerterm. Der Nenner ist damit deutlich kleiner und die resultierende Effektstärke mit 0.205 entsprechend grösser.
 
-**Partielles η² (`pes`)**
+-   Beim generalisierten Eta-Quadrat berücksichtigen wir in unserem Design neben der Quadratsumme der Interaktion beide Fehlerquadratsummen und damit insbesondere die Streuung zwischen den Personen. Daraus ergibt sich ein Wert von 0.086.
 
--   bezieht den Effekt nur auf die Varianz, die für diesen Effekt noch „übrig“ ist
-
--   fällt deshalb häufig grösser aus
-
-→ Wie gross ist der Effekt, wenn andere Effekte herausgerechnet werden?
+-\> Wichtig ist nun, dass wir hier nicht drei unterschiedlich grosse Effekte gefunden haben. Wir betrachten immer dieselbe Interaktion aus demselben statstischen Modell. Die drei Werte unterscheiden sich lediglich, weil wir unterschiedliche Bezugsgrössen verwenden. Deshalb müssen wir bei der Ergebnisdarstellung immer eindeutig angeben, welche Varianten von Eta-Quadrat wir berechnet haben.
+:::
 
 ------------------------------------------------------------------------
 
 ## Effektstärken in R berechnen
 
-<br>
-
-Mit dem Package `effectsize` können Effektstärken direkt aus dem Modell berechnet werden.
+**Wir verwenden wie bei der One-Way ANOVA `eta_squared()` aus dem Paket `effectsize`**
 
 <br>
 
-**Generalisiertes η²**
-
-```{r}
-eta_squared(model_1, generalized = TRUE)
-```
-
-→ Die Gruppenzugehörigkeit erklärt ungefähr 1% der Varianz in der durchschnittlichen Anzahl an Modellfenster-Öffnungen.
-
-<br>
-
-**Partielles η²**
-
-```{r}
-eta_squared(model_1, partial = TRUE)
-```
-
-------------------------------------------------------------------------
-
-## Mixed ANOVA: Gruppenvergleiche über die Zeit
-
-<br>
-
-**AV** = Rating der erwarteten Leistung
-
-**Between Subjects Faktor** = Feedbackgruppe (`below` vs. `control` vs. `above`)
-
-**Within Subjects Faktor:** Messzeitpunkt (Messwiederholter Faktor, `pre 1` vs. `pre 4`)
-
-→ **Zentrale Frage:** Gibt es eine Interaktion zwischen Feedbackgruppe und Messzeitpunkt?
-
-![](../../images/EH_12/original_results_1.png){fig-align="center"}
-
-------------------------------------------------------------------------
-
-## Mixed ANOVA mit `afex`
-
-<br>
-
-Für eine Mixed ANOVA brauchen wir die Daten im **Long Format**.
-
-<br>
-
-**Modellstruktur**
-
-```{r, echo=TRUE}
-mixed_anova <- aov_4(
-  rating ~ group_all + (time_rating | code),
-  data = dat_full_long
-)
-```
-
--   `rating` = AV
-
--   `group_all` = Between-Subject-Faktor
-
--   `time_rating` = Within-Subject-Faktor
-
--   `code` = Personen-ID
-
-**Wichtig**
-
-Der Within-Subject-Faktor steht innerhalb der Klammer mit der Personen-ID:
+:::::: columns
+:::: {.column width="36%"}
+::: {style="font-size: 0.80em;"}
+<br><br>
 
 ```{r, echo=TRUE, eval=FALSE}
-(time_rating | code)
-```
-
-Das zeigt: Jede Person hat mehrere Messwerte über die Zeit.
-
-------------------------------------------------------------------------
-
-## Mixed ANOVA: Drei zentrale Effekte
-
-<br>
-
-Eine 2 × 3 Mixed ANOVA liefert typischerweise drei Effekte:
-
-**1. Haupteffekt Gruppe**
-
-Unterscheiden sich die Feedbackgruppen insgesamt (gemittelt über die verschiedenen Zeitpunkte) voneinander?
-
-```{r, echo=TRUE, eval=FALSE}
-group_all
-```
-
-<br>
-
-**2. Haupteffekt Zeit**
-
-Verändern sich die Ratings insgesamt (gemittelt über die verschiedenen Gruppen) von pre 1 zu pre 4?
-
-```{r, echo=TRUE, eval=FALSE}
-time_rating
-```
-
-<br>
-
-**3. Interaktion Gruppe × Zeit**
-
-Verändert sich das Rating über die Zeit unterschiedlich je nach Feedbackgruppe?
-
-```{r, echo=TRUE, eval=FALSE}
-group_all:time_rating
-```
-
-→ Die Interaktion ist zentral, weil sie zeigt, ob sich die Veränderung der Ratings je nach Feedbackgruppe unterscheidet.
-
-------------------------------------------------------------------------
-
-## Mixed ANOVA: Output interpretieren
-
-```{r, echo=TRUE, eval=TRUE}
-mixed_anova <- aov_4(
-  rating ~ group_all + (time_rating | code),
-  data = dat_full_long
-)
-
-summary(mixed_anova)
-```
-
-**Interpretation**
-
--   Die Feedbackgruppen unterscheiden sich insgesamt.
-
--   Die Ratings verändern sich insgesamt über die Zeit.
-
--   Die Veränderung über die Zeit hängt von der Feedbackgruppe ab.
-
-→ Die Feedbackgruppen entwickeln sich zwischen pre 1 und pre 4 unterschiedlich.
-
-------------------------------------------------------------------------
-
-## Mixed ANOVA: mit Effektstärken
-
-<br>
-
-**Gleiche Ergebnisse, zusätzlich Effektstärken**
-
-```{r, echo=TRUE}
-mixed_anova$anova_table
-```
-
-<br>
-
-→ Das generalisierte η² zeigt, dass die Interaktion einen relevanten Anteil der Varianz erklärt.
-
-------------------------------------------------------------------------
-
-## Vergleich mit @grinschgl2021
-
-<br>
-
-Im Paper wurde nur das **reine** **η2** berichtet.
-
-Dieses wurde mit `eta_squared()` aus dem Package `effectsize` berechnet:
-
-```{r}
+# Klassisches Eta-Quadrat
 eta_squared(mixed_anova, partial = FALSE)
+
+# Partielles Eta-Quadrat
+eta_squared(mixed_anova, partial = TRUE)
+
+# Generalisiertes Eta-Quadrat
+eta_squared(mixed_anova, generalized = TRUE)
 ```
+:::
+::::
 
-<br>
+::: {.column width="64%"}
+![](../../images/EH13_Eta.png){fig-align="center" width="100%"}
+:::
+::::::
 
-**Bericht im Paper**
+::: notes
+Nachdem wir nun verstanden haben. weshalb sich die drei Effektstärkenvarianten unterscheiden können, schauen wir uns an, wie wir diese in R berechnen.
 
-We observed a main effect of the factor **“feedback group”, F(2, 156) = 19.74, p \< 0.001, η2 = 0.12**, as well as a main effect of the factor “time of pre-rating”, **F(1, 156) = 22.67, p \< 0.001, η2 = 0.04**. Most importantly, we also found a significant interaction between these factors, **F(2, 156) = 20.09, p \< 0.001, η2 = 0.07**.
+Auch hier müssen wir keine neue Funktion kennenlernen. Wir verwenden wieder eta_squared aus dem Paket effectsize, genau wie letzte Woche.
 
-→ Die Ergebnisse aus unserer Analyse entsprechen inhaltlich den berichteten Ergebnissen im Paper.
+Als Grundlage verwenden wir in allen drei Fällen dasselbe bereits berechnete ANOVA-Modell. Über die Argumente legen wir fest, welche Variante von Eta-Quadrat wir berechnen wollen.
 
-------------------------------------------------------------------------
+Wenn wir die resultierenden Werte nebeneinander betrachten, sehen wir nun tatsächlich Unterschiede zwischen den drei Varianten.
 
-## Post-hoc-Tests: Welche Gruppen unterscheiden sich?
+Wenn wir unsere klassischen Eta-Quadrat-Werte auf zwei Stellen runden, erhalten wir genau dieselben Ergebnisse wir das Paper. Dies spricht dafür, dass die im Paper berichteten Werte dem klassischen Eta-Quadrat entsprechen, auch wenn die Berechnungsvariante nicht genauer spezifiziert ist.
 
-<br>
+-\> Wir haben nun den ersten Teil unserer statistischen Analyse abgeschlossen. Wir haben das Modell berechnet, die drei Effekte interpretiert und ihre Effektstärken bestimmt. Damit befinden wir uns an derselben Stelle wie letzte Woche nach der Berechnung der One-Way ANOVA.
 
-Eine ANOVA mit mehr als zwei Gruppen beantwortet zuerst nur die globale Frage:
-
-→ Gibt es irgendwo einen Unterschied zwischen den Gruppen?
-
-→ Um bei einem signifikanten Ergebnis zu prüfen, welche Gruppen sich konkret voneinander zu unterscheiden, brauchen wir **Post-hoc-Tests** oder geplante Kontraste.
-
-<br>
-
-**Wichtig:** Je mehr Tests berechnet werden, desto höher wird das Risiko für falsch-positive Ergebnisse.
-
-→ Deshalb sollte man sich überlegen, ob p-Werte für multiples Testen korrigiert werden sollen.
+Allerdings wissen wir bisher noch nicht, zwischen welchen Gruppen oder unter welchen Bedingungen die konkreten Unterschiede bestehen. und genau hier kommt der entscheidende Unterschied zur One-Way ANOVA: Da wir bei der Mixed ANOVA mehrere Effekte betrachten, stehen uns nun unterschiedliche Möglichkeiten für weiterführende Vergleiche zur Verfügung. Welche davon sinnvoll ist, hängt davon ab, welche Frage wir beantworten möchten.
+:::
 
 ------------------------------------------------------------------------
 
-## Post-hoc-Tests: Zwei Möglichkeiten (1)
-
-<br>
-
-Ihr könnt grundsätzlich wählen zwischen:
-
-<br>
-
-**Möglichkeit 1: Klassische t-Tests**
-
--   Einzelne Paarvergleiche wie im Paper und in EH 12
-
--   Effektstärken müssen über eine extra Funktion (`cohen.d`) berechnet werden
-
--   Korrektur für multiples Testen muss bewusst festgelegt werden
-
-------------------------------------------------------------------------
-
-## Post-hoc-Tests: Zwei Möglichkeiten (2)
-
-<br>
-
-**Möglichkeit 2: Modellbasierte Vergleiche mit `pairs()`**
-
-```{r, echo=TRUE}
-pairs(emmeans(model_1, ~ group_all)) #Beispiel für Oneway ANOVA
-```
-
-<br>
-
--   basiert direkt auf dem ANOVA-Modell
-
--   berechnet alle Paarvergleiche gleichzeitig
-
--   korrigiert p-Werte automatisch, hier mit **Tukey-Korrektur**
-
--   praktisch und schnell, aber ohne Effektstärken, diese müssen wieder extra berechnet werden
-
-<br>
-
-**Optimal**
-
-Vorab festlegen, welche Post-hoc-Tests berechnet werden und wie für multiples Testen korrigiert wird.
-
-------------------------------------------------------------------------
-
-## Mixed ANOVA: Post-hoc-Tests
-
-<br>
-
-In der Mixed ANOVA haben wir drei Effekte getestet:
-
-1.  den Haupteffekt von `group_all` (Between-Subject)
-
-2.  den Haupteffekt von `time_rating` (Within-Subject)
-
-3.  die Interaktion `group_all:time_rating`
-
-<br>
-
-Die ANOVA sagt uns zunächst aber nur, **dass** sich die zeitliche Veränderung zwischen den Gruppen unterscheidet. Sie sagt uns aber noch nicht genau, **welche Gruppen sich unterscheiden** oder **wo** diese Unterschiede auftreten.
-
-<br>
-
-→ Dafür benötigen wir Post-hoc-Analysen bzw. geplante Kontraste.
+# Ab hier zu überarbeiten
 
 ------------------------------------------------------------------------
 
@@ -668,7 +554,7 @@ Die ANOVA sagt uns zunächst aber nur, **dass** sich die zeitliche Veränderung 
 Bei unserer 2x3 Mixed ANOVA können wir mindestens drei verschiedene Fragen stellen:
 
 | Frage | Vergleich |
-|----|----|
+|------------------------------------|------------------------------------|
 | Unterscheiden sich die Gruppen innerhalb eines Zeitpunkts? | Gruppenvergleiche bei `pre1` und bei `pre4` |
 | Verändert sich jede Gruppe über die Zeit? | `pre1` vs. `pre4` innerhalb jeder Gruppe |
 | **Zusatz:** Unterscheiden sich die Veränderungen zwischen den Gruppen? | Veränderungsscores zwischen den Gruppen vergleichen |
@@ -681,7 +567,7 @@ Bei unserer 2x3 Mixed ANOVA können wir mindestens drei verschiedene Fragen stel
 
 Zuerst berechnen wir die **geschätzten margninalen Mittelwerte** für jede Kombination aus Messzeitpunkt und Feedbackgruppe.
 
-```{r,echo=TRUE, eval=TRUE}
+```{r,echo=TRUE, eval=FALSE}
 results <- emmeans(
   object = mixed_anova,
   specs = ~ time_rating * group_all
@@ -706,7 +592,7 @@ Damit werden folgende Fragen beantwortet:
 
 -   Unterscheiden sich die Feedbackgruppen bei `pre4`?
 
-```{r, echo=TRUE, eval=TRUE}
+```{r, echo=TRUE, eval=FALSE}
 pairs(
   results,
   simple = "group_all",
@@ -748,7 +634,7 @@ Damit werden folgende Fragen beantwortet:
 
 → Es werden also Zeitvergleiche getrennt für jede Feedbackgruppe berechnet.
 
-```{r, echo=TRUE, eval=TRUE}
+```{r, echo=TRUE, eval=FALSE}
 pairs(
   results,
   simple = "time_rating",
@@ -788,7 +674,7 @@ Die direkteste Frage zur Interaktion lautet:
 
 Dafür brauchen wir zuerst pro Gruppe die Veränderung:
 
-```{r, echo=TRUE, eval=TRUE}
+```{r, echo=TRUE, eval=FALSE}
 emm_time_by_group <- emmeans(
   object = mixed_anova,
   specs = ~ time_rating | group_all
@@ -805,7 +691,7 @@ Dies berechnet die geschätzten Mittelwerte für `time_rating`, getrennt nach `g
 
 Nun berechnen wir die Veränderung von `pre1` zu `pre4` innerhalb jeder Gruppe:
 
-```{r, echo=TRUE, eval=TRUE}
+```{r, echo=TRUE, eval=FALSE}
 change_by_group <- contrast(
   emm_time_by_group,
   method = "revpairwise"
@@ -824,7 +710,7 @@ Dies sagt uns nun also, wie stark sich jede Gruppe verändert, aber noch nicht, 
 
 Im letzten Schritt vergleichen wir die Veränderungswerte zwischen den Gruppen:
 
-```{r, echo=TRUE, eval=TRUE}
+```{r, echo=TRUE, eval=FALSE}
 pairs(
   change_by_group,
   by = NULL,
@@ -833,87 +719,6 @@ pairs(
 ```
 
 Mit `by = NULL` sagen wir, dass die Veränderungskontraste zwischen den Gruppen verglichen werden sollen.
-
-------------------------------------------------------------------------
-
-## Voraussetzungen und Alternativen (1)
-
-<br>
-
-**Was tun bei verletzten Voraussetzungen?**
-
-ANOVAs sind teilweise robust, aber Verletzungen sollten nicht ignoriert werden.
-
-<br>
-
-**Normalverteilung**
-
-Bei starken Verletzungen,
-
--   robuste Verfahren nutzen, z.B.
-
-    Kruskal-Wallis-Test bei One-Way Designs als einfache Alternative
-
-<br>
-
-**Varianzhomogenität (Levene Test)**
-
-Bei ungleichen Varianzen:
-
--   Welch-ANOVA statt klassischer One-Way ANOVA
-
-------------------------------------------------------------------------
-
-## Voraussetzungen und Alternativen (2)
-
-<br>
-
-**Messwiederholung / Sphärizität**
-
-Bei Verletzung der Sphärizität (mind. drei Within-Stufen):
-
--   Greenhouse-Geisser-korrigierte Werte interpretieren
-
--   robuste ANOVA-Verfahren prüfen (`WRS2` Paket)
-
--   Multilevel-Modell als flexiblere Alternative (mit `lme4`)
-
-<br>
-
-Bei @grinschgl2021 wurde dies aber ausser Acht gelassen. Auf jeden Fall sollte man sich im Vorfeld der Datenerhebung überlegen, ob und wie man Voraussetzungen überprüft und wie man bei potenziellen Verletzungen vorgeht.
-
-------------------------------------------------------------------------
-
-## Sphärizität bei Messwiederholungen (1)
-
-<br>
-
-**In R mit `afex`:**
-
--   `summary(model)` zeigt zunächst die unkorrigierten Werte
-
--   `model$anova_table` enthält die korrigierten Werte
-
-<br>
-
-![](../../images/EH_13/Mauchly_Test.png){fig-align="center"}
-
-::: notes
-Sphärizität in der Statistik ist eine Annahme für Varianzanalysen mit Messwiederholung (Repeated Measures ANOVA) und bedeutet, dass die Varianzen der Differenzen zwischen allen Paaren von Messzeitpunkten gleich sind, was eine Art „Homogenität der Differenzen“ darstellt. Bei zwei Zeitpunkten gibt es nur eine differenz, also muss sphärizität gegeben sein (weil es keine zweite oder dritte differenz gibt mit der man vergleichen könnte).
-
-Greenhouse–Geisser verkleinert die Freiheitsgrade, um p-Werte zu korrigieren, wenn Sphärizität verletzt ist.\
-Je stärker die Verletzung, desto konservativer die Korrektur.
-:::
-
-------------------------------------------------------------------------
-
-## Heute haben wir gelernt...:
-
--   ANOVAs erweitern t-Tests auf Designs mit mehr als 2 Gruppen oder Faktoren.
-
--   Eine ANOVA prüft, ob sich Gruppenmittelwerte unterscheiden.
-
--   Post-hoc-Tests zeigen, welche Gruppen genau sich unterscheiden.
 
 ------------------------------------------------------------------------
 
@@ -928,5 +733,3 @@ Je stärker die Verletzung, desto konservativer die Korrektur.
 -   **Abgabe R-Hausübung 3**
 
     -   Bis nächsten Mittwoch, 27.05.
-
-------------------------------------------------------------------------
