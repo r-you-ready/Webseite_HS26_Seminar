@@ -470,7 +470,7 @@ Was bedeuten diese Ergebnisse nun inhaltlich? Dazu greifen wir nochmals auf die 
 
 ------------------------------------------------------------------------
 
-## Effektstärken der Mixed ANOVA
+## Schritt 2: Effektstärken der Mixed ANOVA
 
 **Warum unterscheiden sich die drei η²-Varianten jetzt?**
 
@@ -543,193 +543,405 @@ Allerdings wissen wir bisher noch nicht, zwischen welchen Gruppen oder unter wel
 
 ------------------------------------------------------------------------
 
-# Ab hier zu überarbeiten
+## Schritt 3: Weiterführende Vergleiche
+
+**Welche konkreten Unterschiede möchten wir genauer untersuchen?**
+
+![](../../images/EH13_Post_hoc.png){fig-align="center" width="100%"}
+
+**Die Forschungsfrage bestimmt, welchen Effekt wir genauer untersuchen.**
+
+::: notes
+Wie bei der One-Way ANOVA haben wir nun zunächst unsere Omnibus-Tests berechnet, die Ergebnisse interpretiert und die Effektstärken bestimmt.
+
+Da wir bei der Mixed ANOVA allerdings drei unterschiedliche Effekte erhalten, müssen wir uns zunächst überlegen, welchen dieser Effekte wir genauer untersuchen möchten.
+
+-   Interessiert uns der Haupteffekt der Feedbackgruppe, können wir die über beide Messzeitpunkte gemittelten Gruppenmittelwerte paarweise vergleichen.
+
+-   Interessiert und der Haupteffekt des Messzeitpunkts, würden wir die marginalen Mittelwerte der Zeitpunkte vergleichen. Da wir hier nur zwei Zeitpunkte haben, ist dieser Unterschied bereits durch den Omnibus-Test geprüft.
+
+-   Für unsere Forschungsfrage ist insbesondere die Interaktion relevant. Wenn wir diese genauer untersuchen möchten, stehen uns verschiedene weiterführende Vergleichsmöglichkeiten zur Verfügung.
+
+-\> Wir müssen also nicht automatisch zu jedem signifikanten Effekte sämtliche denkbaren Post-hoc-Tests berechnen. Vielmehr orientieren wir uns daran, welche inhaltlichen Fragen uns interessieren.
+:::
 
 ------------------------------------------------------------------------
 
-## Mixed ANOVA: Drei mögliche Post-hoc-Fragen
+## Die Interaktion genauer untersuchen
+
+**Drei mögliche Folgefragen - drei unterschiedliche Vergleichsebenen**
+
+![](../../images/EH13_Interaktion_untersuchen.png){fig-align="center" width="100%"}
 
 <br>
 
-Bei unserer 2x3 Mixed ANOVA können wir mindestens drei verschiedene Fragen stellen:
+**Für unsere Reproduktion benötigen wir Möglichkeit A.**
 
-| Frage | Vergleich |
-|------------------------------------|------------------------------------|
-| Unterscheiden sich die Gruppen innerhalb eines Zeitpunkts? | Gruppenvergleiche bei `pre1` und bei `pre4` |
-| Verändert sich jede Gruppe über die Zeit? | `pre1` vs. `pre4` innerhalb jeder Gruppe |
-| **Zusatz:** Unterscheiden sich die Veränderungen zwischen den Gruppen? | Veränderungsscores zwischen den Gruppen vergleichen |
+Nur Möglichkeit C prüft direkt, welche Gruppen sich im Ausmass ihrer Veränderung unterscheiden.
+
+::: notes
+Wenn wir eine signifikante Interaktion genauer untersuchen möchte, können wir unterschiedliche Anschlussfragen stellen.
+
+-   Bei der ersten Möglichkeit vergleichen wir die Gruppen jeweils getrennt für jeden Messzeitpunkt. Wir möchten wissen, welche Gruppen sich vor und welche sich nach der Feedbackmanipulation unterscheiden. Dazu verwenden wir unabhängige t-Tests. Genau dieses Vorgehen haben die Autorinnen der Originalstudie gewählt.
+
+-   Bei der zweiten Möglichkeit vergleichen wir die beiden Messzeitpunkte innerhalb jeder einzelnen Feedbackgruppe. Wir möchten also wissen, ob sich bspw. die Below-Gruppe von pre1 zu pre4 signifikant verändert. Da wir dieselben Personen vergleichen, benötigen wir bei dieser Variante gepaarte t-Tests.
+
+-   Bei der dritten Möglichkeit vergleichen wir hingegen die Veränderungen direkt zwischen den Gruppen. Wir möchten wissen, ob sich bspw. die Below-Gruppe stärker oder anders verändert als die Kontrollgruppe.
+
+Alle drei Möglichkeiten können sinnvoll sein, sie beantworten aber unterschiedliche Fragen.
+
+Für die Reproduktion unserer Studie konzentrieren wir uns auf Möglichkeit A. Die beiden anderen Möglichkeiten sind der Vollständigkeit halber auch aufgeführt. Sie müssen aber für die Abschlussarbeit nicht berechnet werden und sind auch in den Übungen ausdrücklich als freiwillige Zusatzübungen gekennzeichnet.
+:::
 
 ------------------------------------------------------------------------
 
-## Vorbereitung mit `emmeans()`
+## A: Gruppenvergleiche pro Messzeitpunkt
+
+**Wir reproduzieren das Vorgehen von Grinschgl et al. (2021)**
 
 <br>
 
-Zuerst berechnen wir die **geschätzten margninalen Mittelwerte** für jede Kombination aus Messzeitpunkt und Feedbackgruppe.
+![](../../images/EH13_Gruppenvergleiche_pro_Zeitpunkt.png){fig-align="center" width="100%"}
 
-```{r,echo=TRUE, eval=FALSE}
-results <- emmeans(
-  object = mixed_anova,
-  specs = ~ time_rating * group_all
-)
+::: notes
+Schauen wir uns nun genauer an, wieso die Studie diese Vergleichsmöglichkeit gewählt hat.
+
+Sie wollten wissen, ob sich die subjektiven Leistungseinschätzungen der Gruppen bereits vor der Manipulation unterscheiden und welche Gruppenunterschiede nach der Manipulation bestehen.
+
+Sie interessierten sich besonders für pre4, weil die Leistungseinschätzungen hier unmittelbar vor der eigentlichen Hauptaufgabe, dem Pattern Copy Task, erhoben wurden.
+
+Da wir drei Feedbackgruppen haben, ergeben sich pro Messzeitpunkt drei mögliche Gruppenpaare. Insgesamt berechnen wir somit sechs Paarvergleiche und sechs zugehörige Effektstärken.
+
+Obwohl wir insgesamt ein Messwiederholungsdesign haben, verwenden wir hier unabhängige t-Tests. Der Grund dafür ist, dass wir innerhalb eines bestimmten Messzeitpunkts unterschiedliche Personengruppen vergleichen.
+
+Für diesen Berechnungsweg können wir wieder unseren Wide-Datensatz dat_full verwenden. Dort liegen die beiden Leistungseinschätzungen bereits in separaten Spalten vor.
+:::
+
+------------------------------------------------------------------------
+
+## A1: Gruppenteildatensätze erstellen
+
+**Wir erstellen für jedes Gruppenpaar einen eigenen Teildatensatz**
+
+<br>
+
+```{r, echo=TRUE, eval=TRUE}
+rating_bc <- dat_full |>
+  filter(group %in% c("below", "control"))
+
+rating_ba <- dat_full |>
+  filter(group %in% c("below", "above"))
+
+rating_ca <- dat_full |>
+  filter(group %in% c("control", "above"))
 ```
 
 <br>
 
-`emmeans()` nimmt unser fertiges ANOVA-Modell und berechnet daraus die modellbasierten Mittelwerte für alle Kombinationen.
+![](../../images/EH13_Teildaten.png){fig-align="center" width="100%"}
 
-Im nächsten Schritt vergleichen wir diese Mittelwerte paarweise, um herauszufinden, **wo** die Unterschiede liegen.
+::: notes
+Dieses Vorgehen kennt ihr bereits aus der letzten Woche.
+
+Da ein unabhängiger t-Test jeweils zwei Gruppen miteinander vergleicht, erstellen wir für jedes Gruppenpaar einen eigenen Teildatensatz.
+
+Besonders praktisch ist, dass in unserem Wide-Datensatz sowohl pre1 als auch pre4 vorhanden sind. Wir müssen die Gruppenpaare deshalb nur einmal erstellen und können dieselben Teildatensätze anschliessend für alle sechs t-Tests und die zugehörigen Effektstärken verwenden.
+:::
 
 ------------------------------------------------------------------------
 
-## Möglichkeit 1: Gruppenunterschiede innerhalb jedes Zeitpunkts
+## A2: Gruppenvergleiche bei Pre 1
+
+**Unterscheiden sich die Feedbackgruppen vor der Manipulation?**
 
 <br>
 
-Damit werden folgende Fragen beantwortet:
+::::::: columns
+:::: {.column width="50%"}
+::: {style="font-size: 0.80em;"}
+**1. Unabhängige t-Tests**
 
--   Unterscheiden sich die Feedbackgruppen bei `pre1`?
+```{r, echo=TRUE}
+t_bc_pre1 <- t.test(pre1 ~ group, data = rating_bc,
+                    var.equal = TRUE)
 
--   Unterscheiden sich die Feedbackgruppen bei `pre4`?
+t_ba_pre1 <- t.test(pre1 ~ group, data = rating_ba,
+                    var.equal = TRUE)
+
+t_ca_pre1 <- t.test(pre1 ~ group, data = rating_ca,
+                    var.equal = TRUE)
+```
+:::
+::::
+
+:::: {.column width="50%"}
+::: {style="font-size: 0.80em;"}
+**2. Zugehörige Effektstärken**
+
+```{r, echo=TRUE}
+d_bc_pre1 <- cohens_d(pre1 ~ group, data = rating_bc,
+                      pooled_sd = TRUE)
+
+d_ba_pre1 <- cohens_d(pre1 ~ group, data = rating_ba,
+                      pooled_sd = TRUE)
+
+d_ca_pre1 <- cohens_d(pre1 ~ group, data = rating_ca,
+                      pooled_sd = TRUE)
+```
+:::
+::::
+:::::::
+
+::: notes
+Wir beginnen mit den drei Gruppenvergleichen bei pre1. Dazu verwenden wir genau dieselben Funktionen, die wir bereits letzte Woche bei den Post-hoc-Tests der One-Way ANOVA verwendet haben.
+
+Wir setzen pre1 als AV ein und vergleichen jeweils die beiden Gruppen, die in unserem Teildatensatz enthalten sind.
+
+Mit var.equal = TRUE verwenden wir den klassischen Student-t-Test für unabhängige Stichproben.
+
+Zusätzlich bestimmen wir für jeden dieser drei Vergleiche Cohen's d. Wichtig ist, dass wir die Effektstärke für jeden Effekt berechnen, unabhängig davon, ob der jeweilige t-Test signifikant ausfällt.
+
+Die berechneten Ergebnisse speichern wir in einzelnen Objekten, damit wir später darauf zurückgreifen und sie gemeinsam darstellen können.
+:::
+
+------------------------------------------------------------------------
+
+## A3: Gruppenvergleiche bei Pre 4
+
+**Unterscheiden sich die Feedbackgruppen nach der Manipulation?**
+
+<br>
+
+::::::: columns
+:::: {.column width="50%"}
+::: {style="font-size: 0.80em;"}
+**1. Unabhängige t-Tests**
+
+```{r, echo=TRUE}
+t_bc_pre4 <- t.test(pre4 ~ group, data = rating_bc,
+                    var.equal = TRUE)
+
+t_ba_pre4 <- t.test(pre4 ~ group, data = rating_ba,
+                    var.equal = TRUE)
+
+t_ca_pre4 <- t.test(pre4 ~ group, data = rating_ca,
+                    var.equal = TRUE)
+```
+:::
+::::
+
+:::: {.column width="50%"}
+::: {style="font-size: 0.80em;"}
+**2. Zugehörige Effektstärken**
+
+```{r, echo=TRUE}
+d_bc_pre4 <- cohens_d(pre4 ~ group, data = rating_bc,
+                      pooled_sd = TRUE)
+
+d_ba_pre4 <- cohens_d(pre4 ~ group, data = rating_ba,
+                      pooled_sd = TRUE)
+
+d_ca_pre4 <- cohens_d(pre4 ~ group, data = rating_ca,
+                      pooled_sd = TRUE)
+```
+:::
+::::
+:::::::
+
+::: notes
+Anschliessend wiederholen wir genau dasselbe Vorgehen für pre4. Wir benötigen keine neuen Teildatensätze und auch keine neuen statistischen Funktionen. Wir ersetzen lediglich pre1 durch pre4.
+
+Nun vergleichen wir die Leistungseinschätzungen der drei Feedbackgruppen nach der experimentellen Manipulation.
+
+Wichtig ist nochmals: Wir vergleichen nicht pre1 und pre4 miteinander, sondern die Feedbackgruppen jeweils innerhalb eines Messzeitpunkts.
+
+Auch hier berechnen wir für alle drei Vergleiche Cohen's d.
+
+Damit haben wir nun alle sechs t-Tests und alle sechs Effektstärken berechnet, die wir für die Reproduktion der im Paper berichteten weiterführenden Vergleiche benötigen.
+:::
+
+------------------------------------------------------------------------
+
+## A4: Alternative mit `emmeans()`
+
+**Dieselben sechs Gruppenvergleiche - auf Grundlage unseres ANOVA-Modells**
+
+<br>
+
+::::: columns
+::: {.column width="50%"}
+**1. Geschätzte marginale Mittelwerte**
+
+![](../../images/EH13_emmeans.png){fig-align="center" width="100%"}
+:::
+
+::: {.column width="50%"}
+**2. Paarvergleiche durchführen**
+
+![](../../images/EH13_pairs.png){fig-align="center" width="100%"}
+:::
+:::::
+
+<br>
+
+**3. Effektstärken nicht vergessen**
+
+Cohen's d kann wie zuvor mit `cohens_d()` separat anhand der jeweiligen Gruppenpaare berechnet werden.
+
+------------------------------------------------------------------------
+
+## A5: Ergebnisse der Gruppenvergleiche
+
+**Konnten wir das Ergebnismuster der Originalstudie reproduzieren?**
+
+![](../../images/EH13_Ergebnisse.png){fig-align="center" width="100%"}
+
+::: notes
+Nachdem wir nun alle sechs Gruppenvergleiche sowie die dazugehörigen Effektstärken berechnet haben, können wir unsere Ergebnisse gemeinsam betrachten und mit der Originalstudie vergleichen.
+
+-   Dazu betrachte wir zunächst die Ergebnisse bei pre1, also vor der Feedbackmanipulation. Wir sehen, dass keiner der drei Gruppenvergleiche statistisch signifikant ausfällt. Auch die Effektstärken sind mit absoluten Werten zwischen 0.01 und 0.33 vergleichsweise gering.
+
+-   Bei pre4, also nach der Feedbackmanipulation, zeigt sich hingegen ein deutlich anderes Muster. Hier fallen alle drei Gruppenvergleiche statistisch signifikant aus. Zudem sind die Effektstärken mit absoluten Werten zwischen 0.62 und 1.55 wesentlich grösser. Anhand der Mittelwerte und der Vorzeichen unserer Effektstärken können wir nun auch die Richtung der Unterschiede bestimmen.
+
+-   Insgesamt entspricht dieses Ergebnismuster demjenigen aus dem Paper. Die Personen schätzen ihre erwartete Leistung nach der Manipulation entsprechend dem erhaltenen Feedback unterschiedlich ein.
+:::
+
+------------------------------------------------------------------------
+
+## B: Zeitvergleiche innerhalb der Gruppen
+
+**Verändern sich die Leistungseinschätzungen innerhalb der Feedbackgruppen?**
+
+<br>
+
+![](../../images/EH13_Zusatz_B.png){fig-align="center" width="100%"}
+
+*Ergänzung - nicht für die Reproduktion der Originalstudie erforderlich.*
+
+------------------------------------------------------------------------
+
+## B: Zeitvergleiche innerhalb der Gruppen
+
+**Verändern sich die Leistungseinschätzungen innerhalb der Feedbackgruppen?**
+
+<br>
+
+::::: columns
+::: {.column width="50%"}
+**Variante 1: Gepaarter t-Test (Beispiel Below)**
 
 ```{r, echo=TRUE, eval=FALSE}
-pairs(
-  results,
-  simple = "group_all",
-  adjust = "bonferroni"
-)
+rating_below <- dat_full |>
+  filter(group == "below")
+
+t.test(rating_below$pre4, rating_below$pre1,
+       paired = TRUE)
+
+cohens_d(rating_below$pre1, rating_below$pre1,
+         paired = TRUE)
 ```
 
-→ Es werden also Gruppenvergleiche getrennt pro Messzeitpunkt berechnet.
+Analog für Control und Above.
+:::
 
-------------------------------------------------------------------------
-
-## Bezug zu @grinschgl2021
-
-<br>
-
-@grinschgl2021 haben nach der 2x3 Mixed ANOVA genau diese Logik verwendet:
-
-Sie haben **Post-hoc *t*-Tests für unabhängige Stichproben zwischen den Feedbackgruppen** berechnet.
-
-Dies wurde getrennt für die beiden Messzeitpunkte gemacht:
-
--   `pre1`: keine signifikanten Gruppenunterschiede
-
--   `pre4`: alle Gruppen unterschieden sich signifikant voneinander
+::: {.column width="50%"}
+**Variante 2: Modellbasierte Vergleiche**
 
 <br>
-
-**Wichtig:** `simple = "group_all"` testet nicht direkt die Interaktion!
-
-------------------------------------------------------------------------
-
-## Möglichkeit 2: Zeitunterschiede innerhalb jeder Gruppe (1)
-
-<br>
-
-Damit werden folgende Fragen beantwortet:
-
--   Verändert sich jede Gruppe von `pre1` zu `pre4`?
-
-→ Es werden also Zeitvergleiche getrennt für jede Feedbackgruppe berechnet.
 
 ```{r, echo=TRUE, eval=FALSE}
-pairs(
-  results,
-  simple = "time_rating",
-  adjust = "bonferroni"
-)
+emm_time <- emmeans(mixed_anova, ~ timepoint | group)
+pairs(emm_time, reverse = TRUE, adjust = "none")
 ```
 
-------------------------------------------------------------------------
-
-## Möglichkeit 2: Zeitunterschiede innerhalb jeder Gruppe (2)
+Effektstärken wie bei Variante 1 separat berechnen.
+:::
+:::::
 
 <br>
 
-**Vorsicht bei der Interpretation**
+Wir prüfen die Veränderung innerhalb einer Gruppe, nicht den Unterschied der Veränderungen zwischen den Gruppen.
 
-Angenommen:
-
--   Gruppe A verändert sich signifikant.
-
--   Gruppe B verändert sich nicht signifikant.
-
-→ Daraus darf man **nicht automatisch** schliessen, dass sich Gruppe A signifikant stärker verändert als Gruppe B.
-
-→ Wir haben damit noch keinen direkten Vergleich der Veränderung zwischen den Gruppen durchgeführt!
+*Ergänzung - nicht für die Reproduktion der Originalstudie erforderlich.*
 
 ------------------------------------------------------------------------
 
-## Zusatz: Möglichkeit 3: Direkter Vergleich der Veränderungen (1)
+## C: Veränderungen zwischen den Gruppen
+
+**Welche Feedbackgruppen unterscheiden sich im Ausmass ihrer Veränderung?**
 
 <br>
 
-Die direkteste Frage zur Interaktion lautet:
+![](../../images/EH13_Zusatz_C.png){fig-align="center" width="100%"}
 
-**Unterschieden sich die Gruppen in ihrer Veränderung von `pre1` zu `pre4`?**
+------------------------------------------------------------------------
+
+## C: Veränderungen zwischen den Gruppen
+
+**Welche Feedbackgruppen unterscheiden sich im Ausmass ihrer Veränderung?**
 
 <br>
 
-Dafür brauchen wir zuerst pro Gruppe die Veränderung:
+::::: columns
+::: {.column width="50%"}
+**Variante 1: Unabhängiger t-Test auf Differenzwerten**
 
 ```{r, echo=TRUE, eval=FALSE}
-emm_time_by_group <- emmeans(
-  object = mixed_anova,
-  specs = ~ time_rating | group_all
-)
+change_bc <- rating_bc |>
+  mutate(change = pre4 - pre1)
+
+t.test(change ~ group, data = change_bc,
+       var.equal = TRUE)
+
+cohens_d(change ~ group, data = change_bc,
+         pooled_sd = TRUE)
 ```
 
-Dies berechnet die geschätzten Mittelwerte für `time_rating`, getrennt nach `group_all`.
+Analog für Below - Above und Control - Above
+:::
+
+::: {.column width="50%"}
+**Variante 2: Modellbasierte Interaktionskontraste**
+
+```{r, echo=TRUE, eval=FALSE}
+emm_time <- emmeans(mixed_anova, ~ timepoint | group)
+changes <- pairs(emm_time, reverse = TRUE)
+
+pairs(changes, by = NULL, adjust = "none")
+```
+
+Effektstärken wie bei Variante 1 anhand der Veränderungswerte berechnen.
+:::
+:::::
 
 ------------------------------------------------------------------------
 
-## Zusatz: Möglichkeit 3: Direkter Vergleich der Veränderungen (2)
+## Mixed ANOVA: Unsere nächsten Schritte
+
+![](../../images/EH13_Abschluss.png){fig-align="center" width="100%"}
+
+# Abschlussevaluation Seminar
+
+------------------------------------------------------------------------
+
+## Morgengruppe (10:15-12:00)
+
+<https://scanserveruls.unibe.ch/evasys/public/online/index/index?online_php=&pswd=AQ4UG&ONLINEID=42771730472979214759482433665721876135753>
 
 <br>
 
-Nun berechnen wir die Veränderung von `pre1` zu `pre4` innerhalb jeder Gruppe:
-
-```{r, echo=TRUE, eval=FALSE}
-change_by_group <- contrast(
-  emm_time_by_group,
-  method = "revpairwise"
-)
-
-change_by_group
-```
-
-Dies sagt uns nun also, wie stark sich jede Gruppe verändert, aber noch nicht, ob sich diese Veränderungen signifikant voneinander unterscheiden.
+![](../../images/EH13_Evaluation_Morgen.png){fig-align="center" width="85%"}
 
 ------------------------------------------------------------------------
 
-## Zusatz: Möglichkeit 3: Direkter Vergleich der Veränderungen (3)
+## Nachmittagsgruppe (16:15-18:00)
+
+<https://scanserveruls.unibe.ch/evasys/public/online/index/index?online_php=&pswd=HL1Q4&ONLINEID=508540575324782258428278270103554769843477>
 
 <br>
 
-Im letzten Schritt vergleichen wir die Veränderungswerte zwischen den Gruppen:
-
-```{r, echo=TRUE, eval=FALSE}
-pairs(
-  change_by_group,
-  by = NULL,
-  adjust = "bonferroni"
-)
-```
-
-Mit `by = NULL` sagen wir, dass die Veränderungskontraste zwischen den Gruppen verglichen werden sollen.
+![](../../images/EH13_Evaluation_Nachmittag.png){fig-align="center" width="85%"}
 
 ------------------------------------------------------------------------
 
-## Bis nächste Woche:
-
--   **Muddiest Points 3**
-
-    -   Bis am Sonntag, 24.05.
-
-    -   ILIAS Ordner Sitzung 13
-
--   **Abgabe R-Hausübung 3**
-
-    -   Bis nächsten Mittwoch, 27.05.
+Noch Folie zu Hands-on-Übungen
