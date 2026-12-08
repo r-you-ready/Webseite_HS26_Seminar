@@ -50,6 +50,8 @@ website:
             text: "Einheit 11 - 25.11.2026"
           - href: scripts/01_slides/EH_12.qmd
             text: "Einheit 12 - 02.12.2026"
+          - href: scripts/01_slides/EH_13.qmd
+            text: "Einheit 13 - 09.12.2026"
       - href: scripts/02_excercises/Übungen.qmd
         text: "Übungen zu den Einheiten"
         contents: 
@@ -65,6 +67,8 @@ website:
             text: "Hands-on 5 (Woche 9 - 10)"
           - href: scripts/02_excercises/loesung_6.qmd
             text: "Hands-on 6 (Woche 11 - 12)"
+          - href: scripts/02_excercises/loesung_7.qmd
+            text: "Hands-on 7 (Woche 13)"
       - href: hausuebungen.qmd
         text: "Hausübungen"
         contents:

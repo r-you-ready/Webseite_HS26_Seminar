@@ -186,9 +186,11 @@ levels(dat_long$timepoint)
 
 3.  Lasst mit `summary()` den ANOVA-Output ausgeben. Identifiziert darin die beiden Haupteffekte und die Interaktion.
 
-:::: {.callout-tip collapse="true" title="Tipp A1.1: Die Modellformel"}
+::: {.callout-tip collapse="true" title="Tipp A1.1: Die Modellformel"}
 Die allgemeine Form lautet `aov_4(AV ~ Between_Faktor + (Within_Faktor | Personen_ID), data = ...)`. Die Schreibweise berücksichtigt die Zuordnung der Messwiederholungen zur jeweiligen Person; `aov_4()` nimmt bei diesem Design auch die Interaktion der beiden Faktoren in das Modell auf. Orientiert euch an der Folie «Schritt 1: Mixed ANOVA berechnen».
+:::
 
+:::: {.content-visible when-meta="show_solutions"}
 ::: {.callout-note collapse="true" title="Musterlösung A1.1"}
 **1. Aufgabe**
 
@@ -853,4 +855,4 @@ effectsize::cohens_d(change ~ group, data = change_ca, pooled_sd = TRUE)
 :::
 ::::
 
-Interpretiert anhand eurer tatsächlichen Testergebnisse, welche Gruppen sich in ihren Veränderungen unterscheiden. Das ist eine andere Fragestellung als bei Variante A oder B. Der gezeigte Ansatz mit einfachen Differenzwerten ist auf unser Design mit zwei Messzeitpunkten zugeschnitten.
+Interpretiert anhand eurer tatsächlichen Testergebnisse, welche Gruppen sich in ihren Veränderungen unterscheiden. Das ist eine andere Fragestellung als bei Variante A oder B. Der gezeigte Ansatz mit einfachen Differenzwerten ist auf unser Design mit zwei Messzeitpunkten zugeschnitten. :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

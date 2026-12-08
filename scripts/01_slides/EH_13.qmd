@@ -837,7 +837,7 @@ rating_below <- dat_full |>
 t.test(rating_below$pre4, rating_below$pre1,
        paired = TRUE)
 
-cohens_d(rating_below$pre1, rating_below$pre1,
+cohens_d(rating_below$pre4, rating_below$pre1,
          paired = TRUE)
 ```
 
