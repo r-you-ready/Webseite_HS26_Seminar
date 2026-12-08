@@ -874,6 +874,10 @@ Wir prüfen die Veränderung innerhalb einer Gruppe, nicht den Unterschied der V
 
 ![](../../images/EH13_Zusatz_C.png){fig-align="center" width="100%"}
 
+<br>
+
+*Ergänzung - nicht für die Reproduktion der Originalstudie erforderlich.*
+
 ------------------------------------------------------------------------
 
 ## C: Veränderungen zwischen den Gruppen
@@ -914,6 +918,10 @@ Effektstärken wie bei Variante 1 anhand der Veränderungswerte berechnen.
 :::
 :::::
 
+<br>
+
+*Ergänzung - nicht für die Reproduktion der Originalstudie erforderlich.*
+
 ------------------------------------------------------------------------
 
 ## Mixed ANOVA: Unsere nächsten Schritte
@@ -944,4 +952,12 @@ Effektstärken wie bei Variante 1 anhand der Veränderungswerte berechnen.
 
 ------------------------------------------------------------------------
 
-Noch Folie zu Hands-on-Übungen
+## Nun: Hands-on 7A
+
+<br>
+
+![](../../images/EH13_Hands_on.png){fig-align="center" width="85%"}
+
+<br>
+
+**Jetzt seid ihr dran:** Öffnet Hands-on 7A auf der Seminarwebseite und ergänzt euer bestehendes `analysis.qmd` im R-Projekt.
