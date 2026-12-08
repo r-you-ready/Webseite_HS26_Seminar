@@ -1,35 +1,58 @@
 ---
-title: "Hands On – Analyze (Einheiten 13 und 14)"
+title: "Hands-on Block 7A: Mixed ANOVA und weiterführende Vergleiche (Einheit 13)"
 editor: visual
-bibliography: references.bib
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-tools: false
 filters:
   - conditional_content
 show_solutions: false
-draft: true
-format:
-  html:
-    code-tools: false
+draft: false
 ---
 
-```{r, echo = FALSE, results = 'hide', message= FALSE, warning=FALSE}
+```{r, echo = FALSE, message=FALSE, warning=FALSE}
+
+options(scipen = 999)
+
 library(tidyverse)
 library(afex)
 library(emmeans)
-library(effsize)
 library(effectsize)
-library(car)
 
-dat_full <- read_csv("data/raw/dat_full.csv")
-dat_long <- read_csv(here::here("scripts/02_excercises/data/processed/data_long.csv"))
-
-dat_long <- dat_long |>
+# dat_full aufbereiten
+dat_full <- read_csv("raw/dat_full.csv")
+dat_full <- dat_full |>
+  rename(group = group_all,
+         cvstm_sum = csvtm_sum) |>
   mutate(
-    time_rating = factor(time_rating, levels = c("pre1", "pre4")),
-    group_all = factor(group_all)
+    across(
+      c(pre1, pre2, pre3, pre4, post),
+      ~ .x * 10
+    ),
+    mmq_mean = rowMeans(across(question1:question18))
   )
+
+dat_full <- dat_full |>
+  mutate(group = factor(group, levels = c("below", "control", "above")),
+         code = factor(code))
+
+dat_long <- dat_full |>
+      pivot_longer(
+        cols = c(pre1, pre4),
+        names_to = "timepoint",
+        values_to = "rating"
+      )
+
+# dat_long aufbereiten
+dat_long <- dat_long |>
+  mutate(group = as.factor(group),
+         timepoint = factor(timepoint, levels = c("pre1", "pre4")),
+         code = as.factor(code))
 ```
 
-Bei Bedarf finden sich hier nochmal die Slides zur EH13:
+Bei Bedarf findet ihr hier nochmal die Slides zu Einheit 13:
 
 ::: {=html}
 <iframe src="../01_slides/EH_13.html" width="100%" height="500" style="border:0; display:block; margin: 0 0 2rem 0;">
@@ -37,393 +60,797 @@ Bei Bedarf finden sich hier nochmal die Slides zur EH13:
 </iframe>
 :::
 
-# Lernziele
+# Mixed ANOVA in unserem Forschungsprojekt
 
-✅Einfaktorielle ANOVA
+*Bearbeitung nach EH13*
 
-✅Effektstärken berechnen
+## 🧭 Wo befinden wir uns?
 
-✅Voraussetzungsprüfung ANOVA
+**Projektphase: ANALYSIEREN - Hypothesen testen und Ergebnisse interpretieren**
 
-✅Mixed ANOVA
+In Hands-on 6B habt ihr euer Analysis-Skript um die sechs vorgesehenen One-Way ANOVAs ergänzt. Heute folgt der letzte verpflichtende inferenzstatistische Analyseblock für eure Abschlussarbeit: die **Mixed ANOVA** der subjektiven Leistungseinschätzungen.
 
-✅Post-hoc *t*-Tests
+Wie letzte Woche berechnen wir zunächst das statistische Modell samt Effektstärken und untersuchen anschliessend die vorgesehenen konkreten Gruppenunterschiede. Neu berücksichtigen wir neben der Feedbackgruppe auch den Messzeitpunkt und die Messwiederholungen innerhalb derselben Personen.
 
 ::: callout-important
-Für die heutigen Übungen benötigen wir den **Wide Datensatz** `dat_full` sowie den **Long Datensatz** `dat_long`
+## Arbeitsort: Grinschgl-R-Projekt → `code/analysis.qmd`
+
+Öffnet zuerst **`ryouready.Rproj`** und anschliessend euer bestehendes **`code/analysis.qmd`** in RStudio. Ergänzt unter **Inferenzstatistische Analysen** nach euren One-Way ANOVAs einen neuen Unterabschnitt **Mixed ANOVA**.
+
+-   Arbeitet ausschliesslich in eurem bestehenden Projekt. Ihr benötigt weder ein neues Quarto-Dokument noch neue Rohdaten.
+-   Die bisherigen Datenimporte, deskriptiven Analysen, Abbildungen und One-Way ANOVAs bleiben bestehen.
+-   Verwendet die bereits aufbereiteten Datensätze `dat_full` und `dat_long`.
+
+Falls die aufbereiteten Dateien fehlen oder fehlerhaft sind, korrigiert und rendert zunächst `processing.qmd`.
+
+Diese Webseite ist eure Arbeitsanleitung. Schreibt euren R-Code und eure Antworten **in `analysis.qmd`**, nicht auf dieser Webseite. Die aufklappbaren Tipps und die gegebenenfalls eingeblendeten Musterlösungen dienen als Orientierung.
 :::
 
-::: {.callout-note collapse="true"}
-## Cheatsheet Statistik 2
+## 🎯 Unsere Forschungsfrage
 
-<iframe src="../../PDFs/Stat_2.pdf" width="100%" height="500px">
+*Beeinflusst das erhaltene Feedback die Veränderung der subjektiven Leistungseinschätzungen von Pre 1 zu Pre 4?*
 
-</iframe>
-:::
+Pre 1 wurde vor der Feedbackmanipulation erhoben, Pre 4 danach und unmittelbar vor dem Pattern Copy Task. Wir untersuchen die Leistungseinschätzungen (`rating`) in den drei Feedbackgruppen Below, Control und Above.
 
-::: {.callout-note collapse="true"}
-## Verschiedene Packages für ANOVA
+## 🎯 Lernziele und Zeitplan
 
-ANOVAs können mit unterschiedlichen Packages berechnet werden, deren Syntax sich weitgehend ähnelt. Allerdings eignen sich nicht alle gleich gut für jede Form der ANOVA (z. B. für eine Mixed-ANOVA). In *Statistik* von Boris Mayer wird das afex-Package (`aov_4`) verwendet, weshalb wir uns hier ebenfalls an dieser Syntax orientieren. Dennoch sind BASE-R (`aov`) und andere Packages ebenfalls weit verbreitet.
-:::
+Nach der Übung könnt ihr eine Mixed ANOVA berechnen, ihre beiden Haupteffekte und die Interaktion interpretieren, eine passende Eta-Quadrat-Variante auswählen und die sechs vorgesehenen Gruppenvergleiche samt Effektstärken durchführen. Ihr könnt ausserdem erklären, welche Fragestellung diese Paarvergleiche beantworten und welche nicht.
 
-::: {.callout-note collapse="true"}
-## PDF Grinschgl2021
+| Aufgabe | Was macht ihr? | Richtzeit |
+|:-----------------------|:-----------------------|-----------------------:|
+| **A0** | Bestehendes Analysis-Skript und Datengrundlage überprüfen | ca. 5 Min. |
+| **A1** | Mixed ANOVA berechnen und die drei Effekte identifizieren | ca. 10 Min. |
+| **A2** | Eine Eta-Quadrat-Variante für alle drei Effekte bestimmen | ca. 10 Min. |
+| **A3** | Sechs Gruppenvergleiche durchführen (**Weg A oder B**) | ca. 20 Min. |
+| **A4** | Cohen's *d* berechnen und die Paarvergleiche einordnen | ca. 10 Min. |
+| **A5** | Ergebnisse vergleichen, dokumentieren und rendern | ca. 5 Min. |
 
-<iframe src="../../PDFs/Grinschgl2020.pdf" width="100%" height="500px">
-
-</iframe>
-:::
+**So arbeitet ihr:** Versucht die Aufgaben zunächst selbstständig. Nutzt bei Bedarf die aufklappbaren **Tipps** und die Folien aus EH13. Ergänzt euren R-Code in ausführbaren R-Code-Chunks und schreibt eure Interpretationen als normalen Quarto-Text ausserhalb der Chunks. Die Richtzeiten sind Schätzwerte. Die freiwilligen Zusatzaufgaben gehören nicht zur Richtzeit.
 
 ------------------------------------------------------------------------
 
-## 1. Einfaktorielle ANOVA
+## A0: Im bestehenden Analysis-Skript weiterarbeiten {#c0}
 
-Das Ziel ist, eine einfaktorielle ANOVA mit `aov_4` (aus dem Paket "afex") für die Offloading-Variable `mean_rl_all` (durchschnittliche Öffnungen des Modellfensters im PCT) für die drei Feedbackgruppen zu berechnen.
+### 🧭 CA.1: Kurz überprüfen, ob alles bereit ist
 
-### 1.1. Vorbereitung
+**Arbeitsort:** `analysis.qmd` → bestehende Dependencies und Datenimporte.
 
-Dazu soll in einem ersten Schritt ein `Levene-Test` berechnet werden, um die Varianzhomogenität des Between-Faktors zu überprüfen.
+Für unsere Mixed ANOVA benötigen wir zwei Messzeitpunkte pro Person. Prüft die bereits vorhandenen Datenobjekte, bevor ihr mit der Analyse beginnt.
 
-::: {.content-visible when-meta="show_solutions"}
-::: {.callout-note collapse="true" title = "Lösung"}
+| Datensatz | Was benötigen wir? | Wofür? |
+|------------------------|------------------------|------------------------|
+| `dat_long` | `code`, `group`, `timepoint`, `rating` | Mixed ANOVA und modellbasierte Vergleiche |
+| `dat_full` | `code`, `group`, `pre1`, `pre4` | Einzelne t-Tests und Cohen's *d* |
 
-```{r, echo = TRUE}
+Überprüft kurz:
 
-leveneTest(mean_rl_all ~ group_all, data= dat_full)
+-   `dat_full` enthält in den Originaldaten 159 Personen (eine Zeile pro Person).
+-   `dat_long` enthält 318 Messzeilen; pro Person gibt es genau eine Messung bei `pre1` und eine bei `pre4`.
+-   Die Personen-ID `code` und die Faktoren `group` und `timepoint` liegen als Faktoren vor, die Messvariablen sind numerisch.
+-   `group` hat die Stufen `below`, `control`, `above`; `timepoint` hat die Stufen `pre1`, `pre4`.
 
-```
+Die Pakete `tidyverse`, `afex` und `effectsize` benötigt ihr für die heutige Übung; für Weg B zusätzlich `emmeans`. Ergänzt eure vorhandenen Dependencies nur bei Bedarf.
 
-Der Levene-Test ist **nicht** signifikant (p \> 0.05). Damit gibt es keinen statistischen Hinweis auf eine Verletzung der Varianzhomogenität. Die Voraussetzung kann für diese Analyse daher als unproblematisch betrachtet werden.
+::: {.callout-tip collapse="true" title="Tipp A0.1: Datengrundlage überprüfen"}
+Verwendet beispielsweise `glimpse()`, `dim()`, `levels()` und `table()`. Mit `table(dat_long$code, dat_long$timepoint)` könnt ihr prüfen, ob jede Person genau eine Zeile pro Zeitpunkt hat. Die beiden Zeilen einer Person sind Messwiederholungen, keine Duplikate.
+
+Falls `dat_long` fehlt, prüft zuerst den bereits vorgesehenen Datenimport aus `data/processed/`. Nur falls das Long-Format noch nicht erstellt wurde, holt ihr den entsprechenden Schritt aus der Datenaufbereitung nach. Die Ratings wurden bereits auf die Skala von 0 bis 100 gebracht; multipliziert sie nicht erneut mit 10.
 :::
 
-::::
-
-### 1.2. Definition der ANOVA
-
-Nutze die folgende Vorlage, um die passende ANOVA für diese Fragestellung zu definieren:
-
-```{r, eval = FALSE , echo = TRUE}
-
-model_1 <- aov_4(AV ~ between_factor + (1 | ID), data = data)
-
-summary(model_1)
-```
-
-Dabei gibt der Term `(1 | code)` an, welche Variable die Versuchspersonen eindeutig identifiziert. Obwohl es sich hier nicht um ein Messwiederholungsdesign handelt, benötigt `aov_4()` diese Information zur Modellschätzung.
-
-::: {.content-visible when-meta="show_solutions"}
-::: {.callout-note collapse="true" title = "Lösung"}
-
-```{r, echo = TRUE}
-model_1 <- aov_4(mean_rl_all ~ group_all + (1 | code), data = dat_full)
-
-summary(model_1)
-```
-:::
-
-::::
-
-### 1.3. Interpretation des Outputs und Vergleich mit @grinschgl2021
-
-Versuche nun einmal, den Output des Modells zu interpretieren und mit dem @grinschgl2021 Paper zu vergleichen.
-
-👉 Und schon haben wir eine ANOVA für die Offloading Variablen berechnet!
-
-::: {.content-visible when-meta="show_solutions"}
-::: {.callout-note collapse="true" title = "Lösung"}
-
-Die ANOVA ist nicht signifikant (p \> 0.05). Es gibt also **keinen** statistisch signifikanten Hinweis darauf, dass sich die Gruppen in der Offloadinghäufigkeit unterscheiden.
-:::
-
-::::
-
-### 1.4. Berechnung der Effektstärken
-
-Berechne die beiden Effektstärken:
-
--   partielles `η²`
-
--   generalisiertes `η²`
-
-Ergänze dafür die vorherige aov_4-Funktion um `anova_table = list(es = c("ges" ,"pes"))`.
-
-Lasse dir das Ergebnis mit `model$anova_table` ausgeben.
-
-→ Bei einfaktoriellen ANOVAs sind partielles und generalisiertes `η²` identisch.
-
-::: {.content-visible when-meta="show_solutions"}
-::: {.callout-note collapse="true" title = "Lösung"}
-
-```{r}
-model_1 <- aov_4(mean_rl_all ~ group_all + (1 | code),
-                 data = dat_full,
-                 anova_table = list(es = c("ges" ,"pes")))
-
-model_1$anova_table
-```
-
-Das partielle Eta² und das generalisierte Eta² sind identisch und betragen 0.01, was auf einen sehr kleinen Effekt hinweist. Die Gruppenzugehörigkeit kann also nur wenig Varianz des Offloadingverhalten erklären. Dies hat sich auch in der ANOVA gezeigt, bei welcher die Gruppierungsvariable aufgrund geringer Varianzerklärung nicht signifikant wurde.
-:::
-
-::::
-
-## 2. 2x3 Mixed ANOVA mit Messwiederholung
-
-### 2.1. Definition der Mixed ANOVA
-
-Definiere das 2x3 ANOVA-Modell aus @grinschgl2021 nach folgendem Muster.
-
-→ Dafür benötigst du den Long-Datensatz, da dieses Modell einen Messwiederholungsfaktor beinhaltet!
-
-```{r, echo = TRUE, eval=FALSE}
-mixed_anova <- aov_4(AV ~ between_factor + (within_faktor | ID), data = df_long)
-```
-
-::: {.content-visible when-meta="show_solutions"}
-::: {.callout-note collapse="true" title = "Lösung"}
-
-```{r, echo=TRUE, eval = TRUE}
-mixed_anova <- aov_4(rating ~ group_all + (time_rating | code), data = dat_long)
-
-summary(mixed_anova)
-```
-
-`group_all` ist der Between-Subjects-Faktor, weil jede Person nur zu einer Gruppe gehört.
-
-`time_rating` ist der Within-Subjects-Faktor, weil jede Person zu mehreren Zeitpunkten gemessen wurde. Der Term `(time_rating| code)` sagt dem Modell, dass `time_rating` innerhalb der Personen-Id `code` wiederholt gemessen wurde.
-:::
-
-::::
-
-### 2.2. Berechnung der Effektstärken
-
-Ergänze den Code wir vorher um `anova_table = list(es = c("ges" ,"pes"))`, um dir partielles und generalisiertes `η²` ausgeben zu lassen.
-
-::: {.content-visible when-meta="show_solutions"}
-::: {.callout-note collapse="true" title = "Lösung"}
-
-```{r}
-mixed_anova <- aov_4(rating ~ group_all + (time_rating | code),
-                     data = dat_long,
-                     anova_table = list(es = c("ges" ,"pes")))
-
-
-summary(mixed_anova)
-mixed_anova$anova_table
-```
-:::
-
-::::
-
-#### 2.2.1. Effektstärke in @grinschgl2021
-
-Im Paper wird jedoch nur das reine `η²` berichtet (weder generalisiert noch partiell).
-
-→ Wende `eta_squared()` aus dem Paket `effectsize` auf dein ANOVA-Modell an und setze dabei `partial = FALSE`. So solltest du zu demselben Ergebnis wie das Paper kommen.
-
-::: {.content-visible when-meta="show_solutions"}
-::: {.callout-note collapse="true" title = "Lösung"}
-
-```{r, echo = TRUE}
-mixed_anova <- aov_4(rating ~ group_all + (time_rating | code),
-                     data = dat_long,
-                     anova_table = list(es = c("ges" ,"pes")))
-
-eta_squared(mixed_anova, partial = FALSE)
-```
-:::
-
-::::
-
-### 2.3. Interpretation des Outputs und Vergleich mit @grinschgl2021
-
-Versuche nun, das Ergebnis dieser Mixed ANOVA zu interpretieren und mit @grinschgl2021 zu vergleichen.
-
-::: {.content-visible when-meta="show_solutions"}
-::: {.callout-note collapse="true" title = "Lösung"}
-
-Die Resultate der von uns gerechneten ANOVA und der in @grinschgl2021 berichteten ANOVA stimmen überein. Es gibt signifikante Haupteffekte für den Between-Faktor `group_all` (p \< 0.05, η² = 0.12), den Within-Faktor `time_rating` (p \< 0.05, η² = 0.04) und die Interaktion beider Variablen `group_all:time_rating` (p \< 0.05, η² = 0.07). Der signifikante Haupteffekt von `group_all` zeigt, dass sich die Gruppen im Rating unterschwieden, wenn über die Messzeitpunkte gemittelt wird. Der signifikante Haupteffekt von `time_rating` zeigt, dass sich das Rating über die Zeit verändert, wenn über die Gruppen gemittelt wird. Die signifikante Interaktion `group_all:time_rating` zeigt, dass die Veränderung über die Zeit nicht in allen Gruppen gleich ausfällt. Die Effektstärken deuten auf kleine bis mittlere Effekte hin.
-:::
-
-::::
-
-### 2.4. Post-Hoc *t*-Tests
-
-In der Mixed ANOVA haben wir drei Effekte getestet:
-
-1.  den Haupteffekt von `group_all` (Between-Subject)
-
-2.  den Haupteffekt von `time_rating` (Within-Subject)
-
-3.  die Interaktion `group_all:time_rating`
-
-Besonders interessant ist hier die **Interaktion**. Eine signifikante Interaktion bedeutet, dass die Veränderung des Ratings über die Zeit nicht in allen Gruppen gleich ist.
-
-Die ANOVA sagt uns also zunächst nur, **dass** sich die zeitliche Veränderung zwischen den Gruppen unterscheidet. Sie sagt uns aber noch nicht genau, **welche Gruppen sich unterscheiden** oder **wo** diese Unterschiede auftreten.
-
-→ Dafür benötigen wir Post-hoc-Analysen bzw. geplante Kontraste.
-
-Dafür verwenden wir das Paket `emmeans`.
-
-#### 2.4.1. Lade das Paket `emmeans`
-
-::: {.content-visible when-meta="show_solutions"}
-::: {.callout-note collapse="true" title = "Lösung"}
-
-```{r}
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung A0.1"}
+Die bestehenden Datenimporte und Faktor-Konvertierungen bleiben bestehen. Falls nötig, ergänzt ihr dort:
+
+```{r, echo=TRUE, eval=FALSE}
+library(tidyverse)
+library(afex)
+library(effectsize)
+
+# Nur für den modellbasierten Weg erforderlich:
 library(emmeans)
 ```
-:::
 
-::::
-
-#### 2.4.2. Vorbereitungen
-
-Bevor wir die Post-hoc-Tests berechnen können, müssen wir zuerst die **geschätzten marginalen Mittelwerte** für die Gruppen berechnen.
-
-Diese Mittelwerte werden nicht einfach direkt aus den Rohdaten genommen, sondern aus dem davor berechneten ANOVA-Modell geschätzt. Das hat den Vorteil, dass die Post-hoc-Tests auf demselben Modell basieren wie die ANOVA.
-
-Erstelle zuerst ein Objekt mit den geschätzten margnialen Mittelwerten für die Kombination aus Messzeitpunkt und Gruppe nach folgender Vorlage:
-
-```{r, eval = FALSE, echo=TRUE}
-results <- emmeans(object = my_anova, specs = ~ within_factor * between_factor)
-```
-
-Dieses Objekt enthält die modellbasierten Mittelwerte für jede Kombination aus `time_rating` und `group_all`.
-
-→ Diese Werte bilden die Grundlage für die folgenden Post-hoc-Tests.
-
-::: {.content-visible when-meta="show_solutions"}
-::: {.callout-note collapse="true" title = "Lösung"}
-
-```{r, eval = TRUE}
-results <- emmeans(object = mixed_anova,
-                   specs = ~ time_rating * group_all)
-
-results
-```
-:::
-
-::::
-
-#### 2.4.3. Post-hoc-Tests mit `pairs()`
-
-Berechne nun mit der Funktion `pairs()` multiple Post-hoc-Tests. Diese sollen jeweils mit der Bonferroni-Korrektur für multiples Testen ergänzt werden.
-
-<br>
-
-Das ist eine Alternative zu den einzelnen t-Tests in @grinschgl2021 (so wie in EH12 berechnet).
-
-→ Diese Version ergibt leicht andere Werte als im Paper wegen der Korrektur für multiples Testen.
-
-→ Für das Abschlussprojekt sind Post-hoc-Tests in beiden Varianten okay:
-
--   entweder mit `emmeans()` und `pairs()` in Kombination,
-
--   oder mit `t.test()`.
-
-##### 2.4.3.1. Gruppenunterschiede innerhalb jedes Messzeitpunkts
-
-Zuerst können wir prüfen, ob sich die Gruppen i**nnerhalb der einzelnen Messzeitpunkte** unterscheiden.
-
-Ergänze dazu die Funktion `pairs(model)` noch um das Argument `simple = "group_all"` und die Bonferroni-Korrektur.
-
-::: {.content-visible when-meta="show_solutions"}
-::: {.callout-note collapse="true" title = "Lösung"}
-
-```{r, echo=TRUE}
-
-pairs(results, simple = "group_all",
-      adjust = "bonferroni")
-
-```
-:::
-
-::::
-
-Dieser Test beantwortet folgende Fragen:
-
--   Unterscheiden sich die Gruppen bei `pre1`?
-
--   Unterscheiden sich die Gruppen bei `pre4`?
-
-**Wichtig ist:** Diese Tests prüfen nicht direkt die Interaktion. Sie prüfen Gruppenunterschiede getrennt nach Messzeitpunkt.
-
-Sie sind aber hilfreich, um eine signifikante Interaktion zu verstehen. Wenn sich die Gruppen zum Beispiel bei `pre1` noch nicht unterscheiden, bei `pre4` aber schon, kann das darauf hinweisen, dass sich die Gruppen über die Zeit unterschiedlich entwickelt haben.
-
-##### 2.4.3.2. Zeitunterschiede innerhalb jeder Gruppe
-
-Als nächstes können wir prüfen, ob sich das Rating **innerhalb jeder Gruppe** von `pre1` zu `pre4` verändert hat.
-
-Ergänze dazu die Funktion `pairs(model)` noch um das Argument `simple = "time_rating"` und die Bonferroni-Korrektur.
-
-::: {.content-visible when-meta="show_solutions"}
-::: {.callout-note collapse="true" title = "Lösung"}
-
-```{r, echo=TRUE}
-
-pairs(results, simple = "time_rating",
-      adjust = "bonferroni")
-
-```
-:::
-
-::::
-
-Dieser Test beantwortet folgende Fragen:
-
--   Verändert sich das Rating in der `control`-Gruppe von `pre1` zu `pre4`?
--   Verändert sich das Rating in der `above`-Gruppe von `pre1` zu `pre4`?
--   Verändert sich das Rating in der `below`-Gruppe von `pre1` zu `pre4`?
-
-Auch hier gilt, dass diese Tests nicht direkt die Interaktion prüfen. Sie zeigen lediglich, ob es innerhalb einzelner Gruppen eine Veränderung über die Zeit gibt.
-
-→ Das ist wichtig, denn folgende Situation wäre möglich:
-
-Eine Gruppe verädnert sich signifikant, eine andere nicht. Daraus darf man aber nicht automatisch schliessen, dass sich die beiden Gruppen signifikant unterschiedlich verändert haben. Dafür braucht man einen direkten Vergleich der Veränderungen zwischen den Gruppen.
-
-#### 2.4.3.3. Zusatz: Direkter Test der Interaktion: Vergleich der Veränderungen zwischen den Gruppen
-
-Der zentrale Post-hoc-Test zur Interaktion besteht darin, die Veränderung von `pre1` zu `pre4` zunächst **innerhalb jeder Gruppe** zu berechnen (wie bereits zuvor) und diese Veränderungen anschliessend **zwischen den Gruppen** zu vergleichen.
-
-Da dieser Code etwas anspruchsvoller wird, erhaltet ihr von Beginn an die Lösung. Versucht aber, die einzelnen Bestandteile zu verstehen!
-
-Dazu berechnen wir in einem ersten Schritt die geschätzten Mittelwerte für `time_rating` getrennt nach `group_all`:
-
-```{r, echo=TRUE}
-emm_time_by_group <- emmeans(
-  object = mixed_anova,
-  specs = ~ time_rating | group_all
-)
-
-emm_time_by_group
-```
-
-Danach berechnen wir die Veränderung von `pre1` zu `pre4` innerhalb jeder Gruppe:
-
-```{r, echo=TRUE}
-change_by_group <- contrast(emm_time_by_group, method = "revpairwise")
-
-change_by_group
-```
-
-In einem letzten Schritt wird diese Veränderung zwischen den Gruppen vergleichen:
-
-Mit `by = NULL` geben wir an, dass die Veränderungskontraste zwischen den Gruppen verglichen werden sollen. Ohne dieses Argument würde R versuchen, Vergleiche innerhalb jeder einzelnen Gruppe zu berechnen. Da pro Gruppe aber nur ein Veränderungswert vorliegt, wäre dort nichts zu vergleichen.
+Kurze Kontrollen:
 
 ```{r}
-pairs(
-  change_by_group,
-  by = NULL,
-  adjust = "bonferroni"
+nrow(dat_full)
+nrow(dat_long)
+n_distinct(dat_long$code)
+table(dat_long$group, dat_long$timepoint)
+all(table(dat_long$code, dat_long$timepoint) == 1)
+glimpse(dat_long)
+levels(dat_full$group)
+levels(dat_long$group)
+levels(dat_long$timepoint)
+```
+
+-   `dat_full` verfügt über 159 Zeilen, `dat_long` über 318 (53 Personen je Feedbackgruppe und Messzeitpunkt).
+
+-   Die Faktor-Levels sind korrekt gesetzt.
+:::
+::::
+
+**Checkpoint A0:** Beide Datensätze stehen bereit. Ihr wisst, weshalb wir für die Mixed ANOVA das Long-Format und für die einzelnen t-Tests das Wide-Format verwenden.
+
+------------------------------------------------------------------------
+
+## A1: Die Mixed ANOVA berechnen {#c1}
+
+**Arbeitsort:** `analysis.qmd` → Inferenzstatistische Analysen → Mixed ANOVA.
+
+### 🧭 A1.1: Ein Modell – drei statistische Tests
+
+1.  Bestimmt die AV, den Between-Subjects-Faktor, den Within-Subjects-Faktor und die Personen-ID.
+
+2.  Berechnet mir `afex::aov_4()` eine 2 x 3 Mixed ANOVA anhand von `dat_long`. Speichert das Modell als `mixed_anova`.
+
+3.  Lasst mit `summary()` den ANOVA-Output ausgeben. Identifiziert darin die beiden Haupteffekte und die Interaktion.
+
+:::: {.callout-tip collapse="true" title="Tipp A1.1: Die Modellformel"}
+Die allgemeine Form lautet `aov_4(AV ~ Between_Faktor + (Within_Faktor | Personen_ID), data = ...)`. Die Schreibweise berücksichtigt die Zuordnung der Messwiederholungen zur jeweiligen Person; `aov_4()` nimmt bei diesem Design auch die Interaktion der beiden Faktoren in das Modell auf. Orientiert euch an der Folie «Schritt 1: Mixed ANOVA berechnen».
+
+::: {.callout-note collapse="true" title="Musterlösung A1.1"}
+**1. Aufgabe**
+
+-   AV: `rating`
+
+-   Between-Subjects-Faktor: `group` (Feedbackgruppen mit 3 Stufen; below, control, above)
+
+-   Within-Subjects-Faktor: `timepoint` (mit den beiden Stufen pre1 und pre4)
+
+-   Personen-ID: `code`
+
+**2. Aufgabe**
+
+```{r, echo=TRUE}
+mixed_anova <- afex::aov_4(
+  rating ~ group + (timepoint | code),
+  data = dat_long
 )
 ```
 
-Die Veränderung in der `below`-Gruppe unterscheidet sich signifikant von der Veränderung in der `above`-Gruppe und von der Veränderung in der `control`-Gruppe. Die Veränderung in der `above`-Gruppe unterscheidet sich dagegen nicht signifikant von der Veränderung in der `control`-Gruppe.
+**3. Aufgabe**
 
-::: callout-important
-Achtung: Die `pairs()` Funktion gibt keine Effektstärken aus. Diese müssen für die 2x3 ANOVA mit der `cohens_d()` Funktion berechnet werden wie wir das bereits in Hands On 6 geübt haben.
+```{r, echo=TRUE}
+summary(mixed_anova)
+```
+:::
+::::
+
+### 🧭 A1.2: Den ANOVA-Output lesen
+
+Identifiziert für jeden der drei Effekte den F-Wert, die beiden Freiheitsgrade und den p-Wert. Entscheidet bei $\alpha = .05$, welche Nullhypothesen ihr verwerft.
+
+| Effekt | Welche Frage wird geprüft? |
+|:-----------------------------------|:-----------------------------------|
+| Feedbackgruppe | Unterscheiden sich die Gruppen im Mittel über beide Zeitpunkte? |
+| Messzeitpunkt | Unterscheiden sich Pre 1 und Pre 4 im Mittel über alle drei Gruppen? |
+| Interaktion | Unterscheiden sich die Gruppen in ihrer mittleren Veränderung? |
+
+Haltet eure drei Signifikanzentscheidungen fest. Die vollständige inhaltliche Interpretation ergänzt ihr in A2.2 zusammen mit den Effektstärken.
+
+::: {.callout-tip collapse="true" title="Tipp A1.2: Den Output lesen"}
+Die relevanten Zeilen sind `group`, `timepoint` und `group:timepoint`. `num Df` und `den Df` sind die Freiheitsgrade, `F value` die Teststatistik und `Pr(>F)` der p-Wert. Der Intercept ist für unsere Fragestellung nicht relevant.
 :::
 
-# Am Ende deiner Übungen - vergiss nicht dein Skript abzuspeichern! 😉
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung A1.2"}
+| Effekt         | F     | df1 | df2 | p       |
+|----------------|-------|-----|-----|---------|
+| Feedbackgruppe | 19.74 | 2   | 156 | \< .001 |
+| Messzeitpunkt  | 22.67 | 1   | 156 | \< .001 |
+| Interaktion    | 20.09 | 2   | 156 | \< .001 |
+
+Alle drei Effekte sind in den Originaldaten signifikant. Das entspricht den publizierten Omnibus-Tests (Grinschgl et al., 2021, S. 2660-2661).
+:::
+::::
+
+::: {.callout-note collapse="true" title="Zur Erinnerung: Voraussetzungen"}
+Die formale Prüfung der Voraussetzungen bleibt wie in EH12 optional. Verschiedene Personen sollen unabhängig sein; Messungen derselben Person dürfen zusammenhängen. In unserem Design sind insbesondere die Verteilungen und Fehlervarianzen der Personenmittelwerte und Differenzwerte relevant. Die Sphärizitätsannahme ist bei zwei Messzeitpunkten automatisch erfüllt. Falls ihr formale Prüfungen durchführt, interpretiert sie und berücksichtigt relevante Verletzungen; löscht auffällige Werte nicht automatisch.
+:::
+
+**Checkpoint A1:** Euer Skript enthält `mixed_anova` und den Output der drei relevanten Tests.
+
+------------------------------------------------------------------------
+
+## A2: Effektstärken der Mixed ANOVA bestimmen {#c2}
+
+**Arbeitsort:** weiterhin unter eurer Mixed ANOVA in `analysis.qmd`.
+
+### 🧭 A2.1: Eine Eta-Quadrat-Variante auswählen
+
+Der p-Wert beantwortet nicht die Frage, wie gross ein Effekt ist. Wie in EH12 stehen drei geeignete Varianten zur Verfügung:
+
+| Mass | Bezugsgrösse | Argument für `effectsize::eta_squared()` |
+|------------------------|------------------------|------------------------|
+| Klassisches $\eta^2$ | Gesamte korrigierte Quadratsumme | `partial = FALSE` |
+| Partielles $\eta_p^2$ | Effektquadratsumme + zugehörige Fehlerquadratsumme | `partial = TRUE` |
+| Generalisiertes $\eta_G^2$ | Designabhängige Bezugsgrösse, berücksichtigt Personenstreuung bei Messwiederholung | `generalized = TRUE` |
+
+Bei der einfachen experimentellen One-Way ANOVA waren die drei Werte gleich.
+
+Hier können sie sich unterscheiden, weil die Mixed ANOVA mehrere Effekte und Fehlerterme enthält. Für denselben Effekt bleibt der Zähler gleich, der Nenner verändert sich aber.
+
+Wählt **eine** Variante, berichtet sie für `mixed_anova` und berichtet sie für alle drei Effekte. Benennt die Variante eindeutig. Orientiert euch nach Möglichkeit an eurer bisherigen Entscheidung in EH12.
+
+Die klassischen Werte stimmen in unserer Reanalyse gerundet mit den im Paper als $\eta^2$ bezeichneten Werten überein; die Publikation spezifiziert die Variante nicht näher.
+
+::: {.callout-tip collapse="true" title="Tipp A2.1: Effektstärken berechnen"}
+Verwendet `effectsize::eta_squared()` mit dem Modellobjekt und dem Argument eurer Wahl.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung A2.1"}
+Beispiel mit klassischem Eta-Quadrat:
+
+```{r, echo=TRUE}
+eta_mixed <- effectsize::eta_squared(mixed_anova, partial = FALSE)
+eta_mixed
+```
+
+Alternativ jeweils **anstelle** des obigen Aufrufs:
+
+```{r, echo=TRUE, eval=FALSE}
+eta_mixed <- effectsize::eta_squared(mixed_anova, partial = TRUE)
+eta_mixed
+```
+
+```{r, echo=TRUE, eval=FALSE}
+eta_mixed <- effectsize::eta_squared(mixed_anova, generalized = TRUE)
+eta_mixed
+```
+
+Rechnerische Referenzwerte aus den gerundeten Quadratsummen der Originaldaten:
+
+| Effekt         | Klassisch | Partiell | Generalisiert |
+|----------------|-----------|----------|---------------|
+| Feedbackgruppe | .123      | .202     | .138          |
+| Messzeitpunkt  | .041      | .127     | .050          |
+| Interaktion    | .072      | .205     | .086          |
+
+Die genaue Ausgabe kann durch Rundung oder Paketkonventionen abweichen. Verwendet eure tatsächlich berechneten Werte.
+:::
+::::
+
+### 🧭 A2.2: Die drei Effekte interpretieren
+
+Schreibt unter euren R-Code für jeden Effekt einen kurzen Ergebnissatz mit F-Wert, Freiheitsgraden, p-Wert, gewählter Effektstärke und inhaltlicher Bedeutung.
+
+Beantwortet abschliessend in einem Satz unsere zentrale Forschungsfrage. Weshalb dürfen die beiden Haupteffekte bei einer Interaktion nicht als Aussagen über jede einzelne Gruppe bzw. jeden einzelnen Zeitpunkt verstanden werden?
+
+::: {.callout-tip collapse="true" title="Tipp A2.2: Von den Kennwerten zur Aussage"}
+Die Haupteffekte beschreiben marginale, also gemittelte Unterschiede. Die Interaktion beschreibt Unterschiede der Veränderungen. Der F-Wert zeigt nicht die Richtung des Unterschieds; dazu benötigt ihr die Mittelwerte bzw. die Grafik aus der Studie. Ein signifikanter Gruppen- oder Interaktionseffekt verrät noch nicht, welche Gruppenpaare sich konkret unterscheiden.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung A2.2"}
+Beispiel mit klassischem Eta-Quadrat:
+
+-   **Feedbackgruppe:** Die über beide Messzeitpunkte gemittelten subjektiven Leistungseinschätzungen unterscheiden sich signifikant zwischen mindestens zwei Feedbackgruppen, *F*(2, 156) = 19.74, *p* \< .001, $\eta^2 = .123$.
+-   **Messzeitpunkt:** Gemittelt über alle drei Feedbackgruppen nehmen die Leistungseinschätzungen von Pre 1 zu Pre 4 ab, *F*(1, 156) = 22.67, *p* \< .001, $\eta^2 = .041$.
+-   **Interaktion:** Die Veränderung der Leistungseinschätzungen unterscheidet sich signifikant zwischen mindestens zwei Feedbackgruppen, *F*(2, 156) = 20.09, *p* \< .001, $\eta^2 = .072$. Deskriptiv nehmen die Ratings in der Below-Gruppe stark und in der Kontrollgruppe leicht ab, während sie in der Above-Gruppe leicht ansteigen. Das spricht dafür, dass die Feedbackmanipulation die Entwicklung der Leistungseinschätzungen beeinflusst.
+
+Die Haupteffekte sind gemittelte Aussagen: Eine durchschnittliche Abnahme bedeutet bspw. nicht, dass sich jede Gruppe in dieselbe Richtung verändert. Der Interaktionstest zeigt noch nicht, welche Gruppenpaare sich in ihren Verändeurngen unterscheiden.
+:::
+::::
+
+**Checkpoint A2:** Für alle drei Effekte liegen Testergebnisse, Effektstärken und kurze Interpretationen vor.
+
+------------------------------------------------------------------------
+
+## A3: Die vorgesehenen Gruppenvergleiche durchführen {#c3}
+
+**Arbeitsort:** `analysis.qmd` → Mixed ANOVA → Weiterführende Vergleiche.
+
+Nach dem Omnibus-Test möchten wir genauer untersuchen, wie sich das Muster der Gruppenunterschiede vor und nach der Feedbackmanipulation darstellt.
+
+Wie in EH13 besprochen, gibt es unterschiedliche inhaltliche Folgefragen:
+
+| Variante | Frage | Stellenwert |
+|:-----------------------|:-----------------------|:-----------------------|
+| **A** | Welche Gruppen unterscheiden sich bei Pre 1 bzw. Pre 4? | **Pflicht – Vorgehen im Paper** |
+| **B** | Verändern sich die Leistungseinschätzungen innerhalb einer Gruppe? | Freiwilliger Zusatz |
+| **C** | Welche Gruppen unterscheiden sich direkt in ihrer Veränderung? | Freiwilliger Zusatz |
+
+::: callout-important
+## Für die Reproduktion benötigt ihr nur Variante A!
+
+Wir vergleichen die drei Feedbackgruppen paarweise **getrennt für jeden Messzeitpunkt**. Damit untersuchen wir, welche Gruppenunterschiede vor bzw. nach der Feedbackmanipulation nachweisbar sind. Wir vergleichen hier **nicht** die beiden Messzeitpunkte miteinander.
+
+Variante B und C werden erst am Ende der Übung als freiwillige Vertiefungen dargestellt. Sie sind nicht Teil der Pflichtübung oder der Abschlussarbeit, ausser ihr möchtet sie bewusst ergänzen und deklariert dies im Datenanalyseplan. Auch zusätzliche Vergleiche der Haupteffekte sind nicht erforderlich.
+
+Für die Abschlussarbeit sind die sechs Gruppenvergleiche der Variante A fest vorgegeben. Führt sie auch dann durch, wenn eure Mixed ANOVA mit individuell simulierten Daten keine signifikante Interaktion ergibt.
+:::
+
+| Gruppenpaar     | Pre 1 | Pre 4 |
+|:----------------|:-----:|:-----:|
+| Below – Control |   ✓   |   ✓   |
+| Below – Above   |   ✓   |   ✓   |
+| Control – Above |   ✓   |   ✓   |
+
+### Wählt genau einen Berechnungsweg!
+
+| Weg A: Einzelne t-Tests | Weg B: Modellbasierte Paarvergleiche |
+|:-----------------------------------|:-----------------------------------|
+| `t.test()` auf `dat_full`-Teildatensätzen | `emmeans()` und `pairs()` auf `mixed_anova` |
+| Entspricht dem Vorgehen im Paper | Alternative auf Basis des vorhandenen Modells |
+| Varianzschätzung aus den beiden verglichenen Gruppen | Varianz- und Kovarianzschätzung aus dem Gesamtmodell |
+
+Beide Wege beantworten dieselben sechs inhaltlichen Vergleichsfragen, können aber unterschiedliche Standardfehler, Teststatistiken und p-Werte liefern. In der heutigen Reanalyse verwenden wir zweiseitige Tests und unkorrigierte p-Werte.
+
+::: callout-important
+## Sprungregeln
+
+-   **Alle:** Bearbeitet zuerst [A3.1 – Gruppenpaare vorbereiten](#c3-vorbereitung).
+-   **Weg A (t-Tests):** Bearbeitet [A3.2](#c3-weg-a) und A3.3. Überspringt A3.4 und fahrt mit [A4](#c4) fort.
+-   **Weg B (emmeans):** Überspringt A3.2 und A3.3, bearbeitet [A3.4](#c3-weg-b) und fahrt mit [A4](#c4) fort.
+-   **Alle:** Bearbeitet A4 und A5. Danach ist der Pflichtteil abgeschlossen.
+
+Ihr müsst die Signifikanztests nicht zweimal berechnen. Die paarweisen Effektstärken werden bei beiden Wegen separat aus den Daten berechnet.
+:::
+
+### 🧭 A3.1: Die drei Gruppenpaare vorbereiten – für alle {#c3-vorbereitung}
+
+Erstellt aus `dat_full` die drei Teildatensätze. Ihr benötigt sie für die einzelnen t-Tests (Weg A) und für Cohen's *d* (beide Wege). Sie können für beide Messzeitpunkte wiederverwendet werden.
+
+| Objekt      | Enthaltene Gruppen |
+|-------------|--------------------|
+| `rating_bc` | `below`, `control` |
+| `rating_ba` | `below`, `above`   |
+| `rating_ca` | `control`, `above` |
+
+::: {.callout-tip collapse="true" title="Tipp A3.1: Zwei Gruppen auswählen"}
+Mit `filter(group %in% c(...))` wählt ihr zwei Gruppen aus. Die Reihenfolge der Stufen bestimmt das Vorzeichen der späteren Vergleiche; prüft die Richtung im Output.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung A3.1"}
+```{r, echo=TRUE}
+rating_bc <- dat_full |>
+  filter(group %in% c("below", "control"))
+
+rating_ba <- dat_full |>
+  filter(group %in% c("below", "above"))
+
+rating_ca <- dat_full |>
+  filter(group %in% c("control", "above"))
+
+# Kontrolle
+table(rating_bc$group)
+table(rating_ba$group)
+table(rating_ca$group)
+```
+
+Jeder Teildatensatz enthält 106 Personen (53 je Gruppe).
+:::
+::::
+
+### 🧭 A3.2: Weg A – Gruppenvergleiche bei Pre 1 {#c3-weg-a}
+
+*Nur bearbeiten, wenn ihr Weg A gewählt habt.*
+
+Berechnet drei unabhängige, zweiseitige t-Tests mit `pre1` als AV.
+
+Speichert die Tests als `t_bc_pre1`, `t_ba_pre1` und `t_ca_pre1`. Gebt alle drei Ergebnisse aus und identifiziert p-Wert, Freiheitsgrade, p-Wert und Gruppenmittelwerte.
+
+Weshalb sind die Tests unabhängig, obwohl das übergeordnete Untersuchungsdesign Messwiederholungen enthält?
+
+::: {.callout-tip collapse="true" title="Tipp A3.2: t-Tests für unabhängige Gruppen"}
+Verwendet `t.test(pre1 ~ group, data = ..., var.equal = TRUE)`. Für die Reproduktion verwenden wir den klassischen Student-t-Test (gleiche Populationsvarianzen); ohne `var.equal = TRUE` würde R standardmässig den Welch-Test rechnen. Die 104 Freiheitsgrade im Paper entsprechen dem Student-t-Test bei zwei Gruppen mit je 53 Personen.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung A3.2"}
+```{r, echo=TRUE}
+t_bc_pre1 <- t.test(pre1 ~ group, data = rating_bc,
+                    var.equal = TRUE)
+
+t_ba_pre1 <- t.test(pre1 ~ group, data = rating_ba,
+                    var.equal = TRUE)
+
+t_ca_pre1 <- t.test(pre1 ~ group, data = rating_ca,
+                    var.equal = TRUE)
+
+# Ergebnisse ausgeben lassen
+t_bc_pre1
+t_ba_pre1
+t_ca_pre1
+```
+
+| Vergleich (erste minus zweite Gruppe) | t      | df  | p    |
+|---------------------------------------|--------|-----|------|
+| Below - Control                       | 0.047  | 104 | .963 |
+| Below - Above                         | -1.388 | 104 | .168 |
+| Control - Above                       | -1.689 | 104 | .094 |
+
+Innerhalb eines Messzeitpunkts vergleiche wir unterschiedliche Personen. Deshalb sind hier unabhängige t-Tests richtig.
+:::
+::::
+
+**➡️ Weiter mit A3.3 (Pre 4).**
+
+### 🧭 A3.3: Weg A – Gruppenvergleiche bei Pre 4 {#c3-pre4}
+
+*Nur bearbeiten, wenn ihr Weg A gewählt habt.*
+
+Wiederholt dasselbe Vorgehen für `pre4`. Speichert die Tests als `t_bc_pre4`, `t_ba_pre4` und `t_ca_pre4` und gebt sie aus. Ihr benötigt dazu keine neuen Teildatensätze.
+
+::: {.callout-tip collapse="true" title="Tipp A3.3: Die AV austauschen"}
+Verwendet die Syntax aus A3.2. Ersetzt die AV durch `pre4` und passt die Objektnamen an, damit eure Ergebnisse aus Pre 1 erhalten bleiben.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung A3.3"}
+```{r, echo=TRUE}
+t_bc_pre4 <- t.test(pre4 ~ group, data = rating_bc,
+                    var.equal = TRUE)
+
+t_ba_pre4 <- t.test(pre4 ~ group, data = rating_ba,
+                    var.equal = TRUE)
+
+t_ca_pre4 <- t.test(pre4 ~ group, data = rating_ca,
+                    var.equal = TRUE)
+
+# Ergebnisse ausgeben lassen
+t_bc_pre4
+t_ba_pre4
+t_ca_pre4
+```
+
+| Vergleich (erste minus zweite Gruppe) | t      | df  | p       |
+|---------------------------------------|--------|-----|---------|
+| Below - Control                       | -4.522 | 104 | \< .001 |
+| Below - Above                         | -7.984 | 104 | \< .001 |
+| Control - Above                       | -3.210 | 104 | .002    |
+
+Alle drei Gruppenvergleiche fallen bei Pre 4 signifikant aus.
+:::
+::::
+
+**➡️ Überspringt A3.4 und fahrt direkt mit A4 – Effektstärken fort.**
+
+### 🧭 A3.4: Weg B – Modellbasierte Gruppenvergleiche {#c3-weg-b}
+
+*Nur bearbeiten, wenn ihr Weg B gewählt habt.*
+
+1.  Verwendet das in A1 geschätzte Modell `mixed_anova`, um mit `emmeans::emmeans()` die Gruppenmittelwerte **getrennt nach Messzeitpunkt** zu bestimmen. Speichert sie als `emm_group_time` und gebt sie aus.
+2.  Berechnet mit `pairs()` die sechs Paarvergleiche, wiederum getrennt nach Messzeitpunkt. Verwendet `adjust = "none"`. Speichert die Ergebnisse als `pairs_group_time` und gebt sie aus.
+3.  Identifiziert für alle sechs Vergleiche den Kontrast, die geschätzte Mittelwertsdifferenz (`estimate`), die Teststatistik (`t.ratio`), die Freiheitsgrade und den p-Wert (`p.value`).
+
+::: {.callout-tip collapse="true" title="Tipp A3.4: Der senkrechte Strich in emmeans()"}
+Die allgemeine Form `~ Faktor1 | Faktor2` bedeutet: Mittelwerte von Faktor1 getrennt nach den Stufen von Faktor2. Wir wollen die Gruppen innerhalb jedes Zeitpunkts vergleichen. `pairs()` benötigt das Objekt mit den geschätzten Mittelwerten. Mit `adjust = "none"` erhalten wir unkorrigierte p-Werte.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung A3.4"}
+```{r, echo=TRUE}
+emm_group_time <- emmeans::emmeans(mixed_anova, ~ group | timepoint)
+emm_group_time
+
+pairs_group_time <- pairs(emm_group_time, adjust = "none")
+pairs_group_time
+```
+
+Ihr erhaltet drei Kontraste bei Pre 1 und drei bei Pre 4.
+
+Die Teststatistiken und p-Werte müssen nicht mit Weg A übereinstimmen.
+:::
+::::
+
+**➡️ Weiter mit A4 – Effektstärken. Weg A muss nicht nachgeholt werden.**
+
+**Checkpoint A3:** Ihr habt die sechs vorgesehenen Gruppenvergleiche auf genau einem Berechnungsweg durchgeführt.
+
+------------------------------------------------------------------------
+
+## A4: Die einzelnen Gruppenunterschiede einordnen – für alle {#c4}
+
+**Arbeitsort:** weiterhin unter den weiterführenden Vergleichen in `analysis.qmd`.
+
+### 🧭 A4.1: Cohen's *d* für alle sechs Paarvergleiche berechnen
+
+Wie in EH12 bestimmen wir zusätzlich zu den Signifikanztests eine standardisierte Effektstärke für jeden Gruppenvergleich.
+
+Berechnet Cohen's *d* mit `cohens_d()` und `pooled_sd = TRUE` für alle drei Gruppenpaare bei Pre 1 und Pre 4 - auch bei nicht signifikanten Ergebnissen.
+
+Verwendet die Teildatensätze aus A3.1 und speichert die Ergebnisse unter folgenden Namen:
+
+| Gruppenpaar     | Pre 1       | Pre 4       |
+|-----------------|-------------|-------------|
+| Below - Control | `d_bc_pre1` | `d_bc_pre4` |
+| Below - Above   | `d_ba_pre1` | `d_ba_pre4` |
+| Control - Above | `d_ca_pre1` | `d_ca_pre4` |
+
+Gebt alle sechs Werte aus. Auch bei Weg B wird Cohen's *d* hier separat aus den beobachteten Gruppenwerten berechnet, nicht aus dem modellbasierten t-Wert.
+
+::: {.callout-tip collapse="true" title="Tipp A4.1: Effektstärken für unabhängige Gruppen"}
+Die Syntax aus EH12 lautet `effectsize::cohens_d(AV ~ group, data = ..., pooled_sd = TRUE)`. Ihr verändert nur die AV und den jeweiligen Teildatensatz. Das Vorzeichen gibt die Richtung gemäss Faktorstufenreihenfolge an; der Betrag beschreibt die Grösse des standardisierten Unterschieds.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung A4.1"}
+```{r, echo=TRUE}
+# Pre 1
+d_bc_pre1 <- effectsize::cohens_d(pre1 ~ group, data = rating_bc,
+                                  pooled_sd = TRUE)
+
+d_ba_pre1 <- effectsize::cohens_d(pre1 ~ group, data = rating_ba,
+                                  pooled_sd = TRUE)
+
+d_ca_pre1 <- effectsize::cohens_d(pre1 ~ group, data = rating_ca,
+                                  pooled_sd = TRUE)
+
+# Pre 4
+d_bc_pre4 <- effectsize::cohens_d(pre4 ~ group, data = rating_bc,
+                                  pooled_sd = TRUE)
+
+d_ba_pre4 <- effectsize::cohens_d(pre4 ~ group, data = rating_ba,
+                                  pooled_sd = TRUE)
+
+d_ca_pre4 <- effectsize::cohens_d(pre4 ~ group, data = rating_ca,
+                                  pooled_sd = TRUE)
+
+d_bc_pre1
+d_ba_pre1
+d_ca_pre1
+d_bc_pre4
+d_ba_pre4
+d_ca_pre4
+```
+
+| Vergleich       | d bei Pre 1 | d bei Pre 4 |
+|-----------------|-------------|-------------|
+| Below - Control | 0.009       | -0.879      |
+| Below - Above   | -0.270      | -1.551      |
+| Control - Above | -0.328      | -0.624      |
+
+Bei einer umgekehrten Vergleichsrichtung ändern sich die Vorzeichen, nicht die Beträge.
+:::
+::::
+
+### 🧭 A4.2: Die sechs Paarvergleiche interpretieren
+
+Berichtet eure sechs Vergleiche mit t-Wert, Freiheitsgraden, p-Wert und Cohen's *d*. Schreibt anschliessend eine kurze Interpretation: Welche Gruppenunterschiede sind zu welchem Zeitpunkt nachweisbar? In welche Richtung fallen sie aus? Wie gross sind die beobachteten standardisierten Unterschiede? Nutzt dazu auch die Gruppenmittelwerte.
+
+::: {.callout-tip collapse="true" title="Tipp A4.2: Signifikanz, Richtung und Grösse"}
+Vergleicht die p-Werte mit $\alpha = .05$. Achtet auf die Reihenfolge der Gruppen. Als grobe Orientierung für den Betrag von Cohen's *d* könnt ihr die aus EH12 bekannten Werte .20, .50 und .80 (klein, mittel, gross) verwenden. Es sind keine starren Grenzen. Ein nicht signifikantes Ergebnis beweist keine Gleichheit.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung A4.2"}
+Beispiel für Weg A, anhand der R-Outputs der Originaldaten:
+
+| Gruppenpaar   | Pre 1: t(104) | p    | d     | Pre 4: t(104) | p       | d     |
+|---------------|---------------|------|-------|---------------|---------|-------|
+| Below-Control | 0.05          | .963 | 0.01  | -4.52         | \< .001 | -0.88 |
+| Below-Above   | -1.39         | .168 | -0.27 | -7.98         | \< .001 | -1.55 |
+| Control-Above | -1.69         | .094 | -0.33 | -3.21         | .002    | -0.62 |
+
+Vor der Manipulation lässt sich bei Pre 1 kein statistisch signifikanter Gruppenunterschied nachweisen. Die beobachteten Effektstärken sind sehr klein bis klein. Bei Pre 4 unterscheiden sich dagegen alle drei Gruppen signifikant. Die Below-Gruppe weist die niedrigste Leistungseinschätzung auf, die Above-Gruppe die höchste: die Kontrollgruppe liegt dazwischen. Die Effektstärken sind mittel bis gross. Besonders ausgeprägt ist der Unterschied zwischen Below und Above (*d* = -1.55). Die Befunde sprechen zusammen mit der Mixed ANOVA für eine erfolgreiche Manipulation der subjektiven Leistungseinschätzungen.
+
+Bei Weg B verwendet ihr die modellbasierten Teststatistiken und p-Werte eures Outputs; die datenbasierten Cohen's-d-Werte bleiben gleich, sofern dieselben Personen und Vergleichsrichtungen verwendet werden.
+:::
+::::
+
+### 🧭 A4.3: Was zeigen die Vergleiche – und was nicht?
+
+Beantwortet in einem Satz: Können wir allein aus den sechs Gruppenvergleichen ableiten, welche Gruppen sich im Ausmass ihrer Veränderung von Pre 1 zu Pre 4 signifikant unterscheiden?
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung A4.3"}
+Nein. Die Gruppenvergleiche prüfen Unterschiede innerhalb eines Messzeitpunkts, nicht direkt Unterschiede zwischen den Veränderungen.
+
+Der globale Interaktionstest zeigt, dass sich mindestens zwei Gruppen in ihrer mittleren Veränderung unterscheiden; konkrete paarweise Unterschiede der Veränderung müssten mit direkten Interaktionskontrasten geprüft werden (optionale Variante C).
+:::
+::::
+
+**Checkpoint A4:** Zu allen sechs Vergleichen habt ihr einen Test, eine Effektstärke und eine inhaltliche Einordnung. Ihr könnt erklären, welche Frage diese Vergleiche beantworten.
+
+------------------------------------------------------------------------
+
+## A5: Ergebnisse vergleichen und reproduzierbar abschliessen {#c5}
+
+### 🧭 A5.1: Bezug zur Originalstudie herstellen
+
+Vergleicht eure Mixed ANOVA und die sechs Paarvergleiche mit dem Ergebnisabschnitt "Subjective performance ratings" von Grinschgl et al. (2021, S. 2660-2661).
+
+Haltet kurz fest, ob ihr das publizierte Ergebnismuster reproduzieren konntet. Ihr habt die Kennwerte und Interpretationen bereits in A2 und A4 berichtet; ihr müsst sie hier nicht nochmals abschreiben.
+
+::: {.callout-tip collapse="true" title="Tipp A5.1: Reproduktion versus simulierte Daten"}
+Die Autor:innen berichten die Ergebnisse der sechs Paarvergleiche gebündelt. Kleine numerische Abweichungen sind nicht automatisch Fehler. Prüft bei grösseren Abweichungen die Stichprobe, Modell- und Testvariante sowie Vergleichsrichtung. Bei euren individuell simulierten Daten in der Abschlussarbeit sind abweichende Ergebnisse zu erwarten. Berichtet stets eure eigenen Ergebnisse.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung A5.1"}
+Die drei Omnibus-Tests sind signifikant und die F-Werte und Freiheitsgrade stimmen gerundet mit dem Paper überein. Bei den einzelnen Student-t-Tests werden bei Pre 1 keine signifikanten Unterschiede nachgewiesen, bei Pre 4 dagegen alle drei. Das entspricht dem publizierten Signifikanzmuster. Ein kleiner Unterschied ist der zweiseitige p-Wert für Control – Above bei Pre 4 (*p* = .001764294, gerundet .002); im Paper wird für Pre 4 zusammenfassend *p* ≤ .001 angegeben. Die Schlussfolgerung bleibt unverändert. Bei Weg B können die Testwerte zusätzlich methodenbedingt abweichen.
+:::
+::::
+
+### 🧭 A5.2: Entscheidungen für die Abschlussarbeit dokumentieren
+
+Haltet eure heutigen Analyseentscheidungen fest und übertragt sie bei der Überarbeitung in euren Datenanalyseplan. Dazu müsst ihr nicht den gesamten Plan neu schreiben.
+
+| Entscheidung | Was muss nachvollziehbar sein? |
+|:-----------------------------------|:-----------------------------------|
+| Mixed ANOVA | AV, beide Faktoren, Personen-ID und Verfahren |
+| Effektstärke | Gewählte Eta-Quadrat-Variante |
+| Paarvergleiche | Drei Gruppenpaare getrennt bei Pre 1 und Pre 4 |
+| Berechnungsweg | Einzelne t-Tests oder modellbasierte Vergleiche; bei t-Tests die gewählte Variante |
+| Paarweise Effektstärken | Cohen's *d* und verwendete Standardisierung |
+| Weitere Analysen | Nur falls bewusst ergänzt: Fragestellung und Vorgehen; nachträgliche Analysen transparent kennzeichnen |
+
+### 🧭 A5.3: Das vollständige Analysis-Skript rendern
+
+Speichert `analysis.qmd`, startet die R-Session neu und rendert das gesamte Dokument. Kontrolliert, ob die bisherigen Auswertungen und der neue Abschnitt zur Mixed ANOVA korrekt erscheinen.
+
+::: {.callout-tip collapse="true" title="Tipp A5.3: Falls das Rendern nicht funktioniert"}
+Führt die Chunks von oben nach unten aus und behebt die erste relevante Fehlermeldung. Prüft die Datenimporte, die benötigten Pakete und die Reihenfolge der Objekte. Habt ihr bei Weg B die drei Teildatensätze für Cohen's *d* erstellt? Habt ihr nur den gewählten Weg in euer Analysis-Skript übernommen? Führt den Code aus den Tipps bzw. Lösungen in eurem eigenen Projekt aus, nicht auf der Übungswebseite.
+:::
+
+## ✅ Checkpoint nach EH13 – Pflichtteil abgeschlossen
+
+Ihr habt euer bestehendes `analysis.qmd` um die Mixed ANOVA, die Effektstärken der drei Effekte und die sechs vorgesehenen Gruppenvergleiche samt Effektstärken ergänzt. Damit habt ihr alle obligatorischen inferenzstatistischen Analyseverfahren der Abschlussarbeit gemeinsam eingeübt.
+
+**Ihr könnt hier aufhören.** Die folgenden Zusatzaufgaben sind freiwillig und nicht Bestandteil der Pflichtübung.
+
+------------------------------------------------------------------------
+
+# ⭐ Freiwillige Zusatzaufgaben – Varianten B und C
+
+::: callout-important
+## Kein Pflichtbestandteil der Abschlussarbeit
+
+Die folgenden Aufgaben könnt ihr bearbeiten, wenn ihr noch Zeit und Interesse habt. Ihr müsst weder Variante B noch Variante C durchführen. Für die Abschlussarbeit sind diese Analysen nicht erforderlich, ausser ihr entscheidet euch bewusst dafür und deklariert Fragestellung und Vorgehen im Datenanalyseplan. Nachträglich gewählte Analysen sind als solche zu kennzeichnen.
+
+Die freiwilligen Analysen ersetzen nicht die sechs verpflichtenden Gruppenvergleiche aus A3–A4. Wenn ihr eine Zusatzanalyse bearbeitet, legt einen separaten, entsprechend bezeichneten Unterabschnitt in `analysis.qmd` an.
+:::
+
+## Z1: Variante B – Zeitvergleiche innerhalb der Gruppen {#z1}
+
+**Frage:** Verändert sich die Leistungseinschätzung innerhalb der jeweiligen Feedbackgruppe von Pre 1 zu Pre 4?
+
+Hier vergleichen wir dieselben Personen zu zwei Zeitpunkten. Pro Gruppe prüfen wir, ob die mittlere individuelle Veränderung von null abweicht. Es ergeben sich drei gepaarte Vergleiche.
+
+Wählt einen Berechnungsweg. Bei Weg A bearbeitet ihr Z1.1 und überspringt Z1.2; bei Weg B überspringt ihr Z1.1 und bearbeitet Z1.2. Beide bearbeiten Z1.3 für die Effektstärken.
+
+### Z1.1: Weg A – Gepaarte t-Tests
+
+Erstellt aus `dat_full` je einen Teildatensatz für Below, Control und Above. Berechnet innerhalb jeder Gruppe einen gepaarten t-Test in der Richtung Pre 4 minus Pre 1.
+
+::: {.callout-tip collapse="true" title="Tipp Z1.1"}
+Filtert jeweils eine Gruppe und verwendet `t.test(dat$pre4, dat$pre1, paired = TRUE)`. Im Wide-Format stehen beide Messwerte einer Person in derselben Zeile.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung Z1.1"}
+```{r}
+rating_below <- dat_full |> filter(group == "below")
+rating_control <- dat_full |> filter(group == "control")
+rating_above <- dat_full |> filter(group == "above")
+
+t.test(rating_below$pre4, rating_below$pre1, paired = TRUE)
+t.test(rating_control$pre4, rating_control$pre1, paired = TRUE)
+t.test(rating_above$pre4, rating_above$pre1, paired = TRUE)
+```
+:::
+::::
+
+**➡️ Überspringt Z1.2 und fahrt mit Z1.3 fort.**
+
+### Z1.2: Weg B – Modellbasierte Zeitvergleiche
+
+Bestimmt die Modellmittelwerte von `timepoint` getrennt für jede Gruppe und vergleicht Pre 4 mit Pre 1. Achtet auf die Richtung des Kontrasts.
+
+::: {.callout-tip collapse="true" title="Tipp Z1.2"}
+Verwendet `emmeans(mixed_anova, ~ timepoint | group)`. Bei chronologisch geordneten Stufen liefert `pairs(..., reverse = TRUE, adjust = "none")` die Richtung Pre 4 minus Pre 1.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung Z1.2"}
+```{r}
+emm_time <- emmeans::emmeans(mixed_anova, ~ timepoint | group)
+pairs(emm_time, reverse = TRUE, adjust = "none")
+```
+:::
+::::
+
+**➡️ Weiter mit Z1.3.**
+
+### Z1.3: Effektstärken und Interpretation – für beide Wege
+
+Berechnet Cohen's $d_z$ pro Gruppe mit `cohens_d(..., paired = TRUE)`. Falls ihr Weg B gewählt habt, erstellt die drei gruppenspezifischen Teildatensätze zunächst wie im Tipp zu Z1.1.
+
+::: {.callout-tip collapse="true" title="Tipp Z1.3"}
+`effectsize::cohens_d(dat$pre4, dat$pre1, paired = TRUE)` standardisiert die mittlere Veränderung durch die Standardabweichung der individuellen Differenzwerte. Die Reihenfolge ist dieselbe wie beim Test.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung Z1.3"}
+```{r}
+rating_below <- dat_full |> filter(group == "below")
+rating_control <- dat_full |> filter(group == "control")
+rating_above <- dat_full |> filter(group == "above")
+
+effectsize::cohens_d(rating_below$pre4, rating_below$pre1, paired = TRUE)
+effectsize::cohens_d(rating_control$pre4, rating_control$pre1, paired = TRUE)
+effectsize::cohens_d(rating_above$pre4, rating_above$pre1, paired = TRUE)
+```
+:::
+::::
+
+Interpretiert eure tatsächlichen Ergebnisse: In welchen Gruppen ist eine Veränderung nachweisbar und in welche Richtung fällt sie aus? Ein signifikanter Zeitvergleich in einer Gruppe und ein nicht signifikanter in einer anderen sind noch kein direkter Nachweis eines Unterschieds der Veränderungen.
+
+------------------------------------------------------------------------
+
+## Z2: Variante C – Veränderungen direkt zwischen Gruppen vergleichen {#z2}
+
+**Frage:** Welche Feedbackgruppen unterscheiden sich im Ausmass ihrer Veränderung von Pre 1 zu Pre 4?
+
+Bei zwei Messzeitpunkten können wir diese Frage untersuchen, indem wir zunächst pro Person einen Differenzwert bilden: `change = pre4 - pre1`. Anschliessend vergleichen wir die individuellen Veränderungswerte zwischen den unabhängigen Gruppen. Damit prüfen wir direkt Unterschiede der Veränderungen (Interaktionskontraste).
+
+Wählt wieder einen Berechnungsweg. Bei Weg A bearbeitet ihr Z2.1 und überspringt Z2.2; bei Weg B überspringt ihr Z2.1 und bearbeitet Z2.2. Beide bearbeiten Z2.3.
+
+### Z2.1: Weg A – Unabhängige t-Tests auf Veränderungswerten
+
+Ergänzt jeden der drei Teildatensätze aus C3.1 um einen individuellen Veränderungswert. Speichert die neuen Objekte als `change_bc`, `change_ba` und `change_ca`. Berechnet für jedes Gruppenpaar einen unabhängigen t-Test auf den Veränderungswerten.
+
+::: {.callout-tip collapse="true" title="Tipp Z2.1"}
+Mit `mutate(change = pre4 - pre1)` erstellt ihr den Differenzwert. Danach verwendet ihr `t.test(change ~ group, data = ..., var.equal = TRUE)`. Die Personen sind zwischen den Gruppen unabhängig; die Messwiederholung steckt bereits im individuellen Differenzwert.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung Z2.1"}
+```{r}
+change_bc <- rating_bc |> mutate(change = pre4 - pre1)
+change_ba <- rating_ba |> mutate(change = pre4 - pre1)
+change_ca <- rating_ca |> mutate(change = pre4 - pre1)
+
+t.test(change ~ group, data = change_bc, var.equal = TRUE)
+t.test(change ~ group, data = change_ba, var.equal = TRUE)
+t.test(change ~ group, data = change_ca, var.equal = TRUE)
+```
+:::
+::::
+
+**➡️ Überspringt Z2.2 und fahrt mit Z2.3 fort.**
+
+### Z2.2: Weg B – Modellbasierte Interaktionskontraste
+
+Bestimmt zunächst die Zeitkontraste innerhalb der Gruppen. Vergleicht anschliessend die drei Veränderungskontraste paarweise zwischen den Gruppen.
+
+::: {.callout-tip collapse="true" title="Tipp Z2.2"}
+Verwendet `emmeans(mixed_anova, ~ timepoint | group)` und dann `pairs(..., reverse = TRUE)`. Mit einem weiteren `pairs()`-Aufruf und `by = NULL` hebt ihr die Trennung nach Gruppen auf und vergleicht die Veränderungen miteinander. Verwendet für die abschliessenden Vergleiche `adjust = "none"`.
+:::
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung Z2.2"}
+```{r}
+emm_time <- emmeans::emmeans(mixed_anova, ~ timepoint | group)
+changes <- pairs(emm_time, reverse = TRUE)
+changes
+pairs(changes, by = NULL, adjust = "none")
+```
+:::
+::::
+
+**➡️ Weiter mit Z2.3.**
+
+### Z2.3: Effektstärken und Interpretation – für beide Wege
+
+Berechnet Cohen's *d* für jedes Gruppenpaar anhand der individuellen Veränderungswerte (nicht anhand der ursprünglichen Ratings). Falls ihr Weg B gewählt habt, erstellt zunächst die drei Veränderungsdatensätze aus dem Tipp Z2.1.
+
+:::: {.content-visible when-meta="show_solutions"}
+::: {.callout-note collapse="true" title="Musterlösung Z2.3"}
+```{r}
+change_bc <- rating_bc |> mutate(change = pre4 - pre1)
+change_ba <- rating_ba |> mutate(change = pre4 - pre1)
+change_ca <- rating_ca |> mutate(change = pre4 - pre1)
+
+effectsize::cohens_d(change ~ group, data = change_bc, pooled_sd = TRUE)
+effectsize::cohens_d(change ~ group, data = change_ba, pooled_sd = TRUE)
+effectsize::cohens_d(change ~ group, data = change_ca, pooled_sd = TRUE)
+```
+:::
+::::
+
+Interpretiert anhand eurer tatsächlichen Testergebnisse, welche Gruppen sich in ihren Veränderungen unterscheiden. Das ist eine andere Fragestellung als bei Variante A oder B. Der gezeigte Ansatz mit einfachen Differenzwerten ist auf unser Design mit zwei Messzeitpunkten zugeschnitten.
