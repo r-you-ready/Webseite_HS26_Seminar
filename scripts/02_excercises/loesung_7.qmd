@@ -97,7 +97,7 @@ Pre 1 wurde vor der Feedbackmanipulation erhoben, Pre 4 danach und unmittelbar v
 Nach der Übung könnt ihr eine Mixed ANOVA berechnen, ihre beiden Haupteffekte und die Interaktion interpretieren, eine passende Eta-Quadrat-Variante auswählen und die sechs vorgesehenen Gruppenvergleiche samt Effektstärken durchführen. Ihr könnt ausserdem erklären, welche Fragestellung diese Paarvergleiche beantworten und welche nicht.
 
 | Aufgabe | Was macht ihr? | Richtzeit |
-|:---|:---|---:|
+|:-----------------------|:-----------------------|-----------------------:|
 | **A0** | Bestehendes Analysis-Skript und Datengrundlage überprüfen | ca. 5 Min. |
 | **A1** | Mixed ANOVA berechnen und die drei Effekte identifizieren | ca. 10 Min. |
 | **A2** | Eine Eta-Quadrat-Variante für alle drei Effekte bestimmen | ca. 10 Min. |
@@ -118,7 +118,7 @@ Nach der Übung könnt ihr eine Mixed ANOVA berechnen, ihre beiden Haupteffekte 
 Für unsere Mixed ANOVA benötigen wir zwei Messzeitpunkte pro Person. Prüft die bereits vorhandenen Datenobjekte, bevor ihr mit der Analyse beginnt.
 
 | Datensatz | Was benötigen wir? | Wofür? |
-|----|----|----|
+|------------------------|------------------------|------------------------|
 | `dat_long` | `code`, `group`, `timepoint`, `rating` | Mixed ANOVA und modellbasierte Vergleiche |
 | `dat_full` | `code`, `group`, `pre1`, `pre4` | Einzelne t-Tests und Cohen's *d* |
 
@@ -224,7 +224,7 @@ summary(mixed_anova)
 Identifiziert für jeden der drei Effekte den F-Wert, die beiden Freiheitsgrade und den p-Wert. Entscheidet bei $\alpha = .05$, welche Nullhypothesen ihr verwerft.
 
 | Effekt | Welche Frage wird geprüft? |
-|:---|:---|
+|:-----------------------------------|:-----------------------------------|
 | Feedbackgruppe | Unterscheiden sich die Gruppen im Mittel über beide Zeitpunkte? |
 | Messzeitpunkt | Unterscheiden sich Pre 1 und Pre 4 im Mittel über alle drei Gruppen? |
 | Interaktion | Unterscheiden sich die Gruppen in ihrer mittleren Veränderung? |
@@ -264,7 +264,7 @@ Die formale Prüfung der Voraussetzungen bleibt wie in EH12 optional. Verschiede
 Der p-Wert beantwortet nicht die Frage, wie gross ein Effekt ist. Wie in EH12 stehen drei geeignete Varianten zur Verfügung:
 
 | Mass | Bezugsgrösse | Argument für `effectsize::eta_squared()` |
-|----|----|----|
+|------------------------|------------------------|------------------------|
 | Klassisches $\eta^2$ | Gesamte korrigierte Quadratsumme | `partial = FALSE` |
 | Partielles $\eta_p^2$ | Effektquadratsumme + zugehörige Fehlerquadratsumme | `partial = TRUE` |
 | Generalisiertes $\eta_G^2$ | Designabhängige Bezugsgrösse, berücksichtigt Personenstreuung bei Messwiederholung | `generalized = TRUE` |
@@ -349,7 +349,7 @@ Nach dem Omnibus-Test möchten wir genauer untersuchen, wie sich das Muster der 
 Wie in EH13 besprochen, gibt es unterschiedliche inhaltliche Folgefragen:
 
 | Variante | Frage | Stellenwert |
-|:---|:---|:---|
+|:-----------------------|:-----------------------|:-----------------------|
 | **A** | Welche Gruppen unterscheiden sich bei Pre 1 bzw. Pre 4? | **Pflicht – Vorgehen im Paper** |
 | **B** | Verändern sich die Leistungseinschätzungen innerhalb einer Gruppe? | Freiwilliger Zusatz |
 | **C** | Welche Gruppen unterscheiden sich direkt in ihrer Veränderung? | Freiwilliger Zusatz |
@@ -373,7 +373,7 @@ Für die Abschlussarbeit sind die sechs Gruppenvergleiche der Variante A fest vo
 ### Wählt genau einen Berechnungsweg!
 
 | Weg A: Einzelne t-Tests | Weg B: Modellbasierte Paarvergleiche |
-|:---|:---|
+|:-----------------------------------|:-----------------------------------|
 | `t.test()` auf `dat_full`-Teildatensätzen | `emmeans()` und `pairs()` auf `mixed_anova` |
 | Entspricht dem Vorgehen im Paper | Alternative auf Basis des vorhandenen Modells |
 | Varianzschätzung aus den beiden verglichenen Gruppen | Varianz- und Kovarianzschätzung aus dem Gesamtmodell |
@@ -673,7 +673,7 @@ Die drei Omnibus-Tests sind signifikant und die F-Werte und Freiheitsgrade stimm
 Haltet eure heutigen Analyseentscheidungen fest und übertragt sie bei der Überarbeitung in euren Datenanalyseplan. Dazu müsst ihr nicht den gesamten Plan neu schreiben.
 
 | Entscheidung | Was muss nachvollziehbar sein? |
-|:---|:---|
+|:-----------------------------------|:-----------------------------------|
 | Mixed ANOVA | AV, beide Faktoren, Personen-ID und Verfahren |
 | Effektstärke | Gewählte Eta-Quadrat-Variante |
 | Paarvergleiche | Drei Gruppenpaare getrennt bei Pre 1 und Pre 4 |
@@ -855,4 +855,4 @@ effectsize::cohens_d(change ~ group, data = change_ca, pooled_sd = TRUE)
 :::
 ::::
 
-Interpretiert anhand eurer tatsächlichen Testergebnisse, welche Gruppen sich in ihren Veränderungen unterscheiden. Das ist eine andere Fragestellung als bei Variante A oder B. Der gezeigte Ansatz mit einfachen Differenzwerten ist auf unser Design mit zwei Messzeitpunkten zugeschnitten. :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+Interpretiert anhand eurer tatsächlichen Testergebnisse, welche Gruppen sich in ihren Veränderungen unterscheiden. Das ist eine andere Fragestellung als bei Variante A oder B. Der gezeigte Ansatz mit einfachen Differenzwerten ist auf unser Design mit zwei Messzeitpunkten zugeschnitten.
