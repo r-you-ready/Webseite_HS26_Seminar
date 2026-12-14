@@ -100,6 +100,8 @@ website:
             text: "Muddiest Points I"
           - href: scripts/04_misc/muddiest_points_2.qmd
             text: "Muddiest Points II"
+          - href: scripts/04_misc/muddiest_points_3.qmd
+            text: "Muddiest Points III"
       - href: scripts/03_faq/faq.qmd
         text: "FAQ"
         contents:
