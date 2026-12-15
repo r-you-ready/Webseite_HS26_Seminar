@@ -1,7 +1,7 @@
 ---
-title: "R u Ready? FS2026 | Psychologie der Digitalisierung - Einheit 14"
-author: Sandra Grinschgl, Laura Hirt, Lars Schilling
-format: 
+title: "R u Ready? HS2026 | Psychologie der Digitalisierung - Einheit 14"
+author: Sandra Grinschgl, Laura Hirt, Jan-Pierre Pahnke
+format:
   revealjs:
     title-slide-attributes:
       data-visibility: hidden
@@ -10,77 +10,49 @@ format:
     slide-number: true
     logo: /images/unibe.png
     incremental: false
-    self_contained: true
     show-slide-number: all
     smaller: true
     progress: true
     controls: true
-    embed-resources: true
-bibliography: references.bib
-draft: true
+    embed-resources: false
+draft: false
 ---
 
 ## R u Ready? Reproduzierbare Datenaufbereitung und -analyse mit R
 
-FS 2026<br><br><br> **LV-Leitung**: PD Dr. Sandra Grinschgl / MSc. Laura Hirt<br> **Tutor**: BSc. Lars Schilling<br><br><br>**14. Einheit**, 27.05.2026
+HS 2026<br><br><br> **Seminarleitung**: Dr. Sandra Grinschgl<br> **Leitung beider Seminargruppen:** MSc. Laura Hirt<br> **Tutor**: BSc. Jan-Pierre Pahnke<br><br><br>**14. Einheit**, 16.12.2026
+
+![](images/ryouready_logo.png){fig-align="center" width="306"}
 
 ------------------------------------------------------------------------
 
-## Heute:
-
-::: {style="width:100%; height:80vh; background:#777; padding:20px; box-sizing:border-box; border-radius:10px; overflow:auto; "}
-```{=html}
-<embed
-    src="../../PDFs/Syllabus.pdf#view=FitH&navpanes=0&toolbar=0"
-    type="application/pdf"
-    style="width:100%; height:220vh; border:0; display:block; background:white;"
-  >
-```
-:::
-
-------------------------------------------------------------------------
-
-## Congrats!
-
-![](../../images/EH_14/mastered_r.png)
-
-------------------------------------------------------------------------
-
-## Inhalte heute
+## Was machen wir heute?
 
 <br>
 
-1.  Offene Fragen zu HÜ3 / Hands-On 7
+-   Muddiest Points III
 
-2.  Muddiest Points III
+-   R-Cheatsheet-Wettbewerb
 
-3.  Gruppe Laura: Wettbewerb Cheatsheet
+-   Abschlussprojekt
 
-4.  Abschlussarbeit: letzte Informationen & Repetition
+    -   Datenanalyseplan
 
-    -   relative Pfade mit `here()`
+    -   Codebook
 
-    -   YAML-Header
+    -   Zusammenspiel aller Bestandteile
 
-    -   verlängerte Abgabefrist
+-   Evaluation & Recap
 
-    -   Feedback-Möglichkeiten zur Arbeit
+    -   Blick zurück auf das Semester
 
-5.  Recap: zentrale Take-Home Messages
+    -   Zusatzevaluation ILIAS
 
-6.  Evaluation & Abschluss
+    -   Evaluation der eigenen Mitarbeit
 
-    -   Selbstevaluation der Mitarbeit
+-   Individuelle Arbeitsphase
 
-    -   Seminarevaluation
-
-    -   Kurze Zusatzevaluation via Ilias
-
-------------------------------------------------------------------------
-
-## 1. Offene Fragen zu HÜ 3 / Hands-On 7?
-
-![](../../images/EH_7/Bild1.png){fig-align="center" width="411"}
+    -   Zeit für Übungen, die Hausübung und das Abschlussprojekt
 
 ------------------------------------------------------------------------
 
@@ -88,301 +60,174 @@ FS 2026<br><br><br> **LV-Leitung**: PD Dr. Sandra Grinschgl / MSc. Laura Hirt<br
 
 ------------------------------------------------------------------------
 
-## 3. Gruppe Laura: Wettbewerb Cheatsheet
+## R-Cheatsheet-Wettbewerb
+
+**Nach welchen Kriterien stimmen wir ab?**
 
 <br>
 
-**So stimmt ihr ab:**
+![](../../images/EH14_Regeln.png){fig-align="center" width="100%"}
+
+------------------------------------------------------------------------
+
+## R-Cheatsheet-Wettbewerb
+
+**Wo findet die Abstimmung statt?**
+
+<br>
 
 ::::: columns
 ::: {.column width="50%"}
-![](../../images/EH_14/cheatsheet.png){fig-align="center" width="100%"}
+**1. Cheatsheets anschauen**
+
+![](../../images/EH14_ILIAS.png){fig-align="center" width="100%"}
 :::
 
 ::: {.column width="50%"}
-![](../../images/EH_14/cheatsheet_abstimmung.png){fig-align="center" width="100%"}
+**2. Stimmen abgeben**
+
+<br>
+
+![](../../images/EH14_Abstimmung.png){fig-align="center" width="100%"}
 :::
 :::::
 
+------------------------------------------------------------------------
+
+## Unser Weg durch das Semester
+
+**Rückblick auf das Forschungsprojekt**
+
 <br>
 
-::: center
-# Die zwei Zusatzpunkte gehen an …
-:::
+![](../../images/Projekt_Workflow.png){fig-align="center" width="100%"}
+
+<br>
+
+**Wir haben sämtliche relevanten Schritte gemeinsam anhand der Originaldaten eingeübt. Nun könnt ihr diesen Prozess selbstständig auf eine neue Datengrundlage übertragen.**
 
 ------------------------------------------------------------------------
 
-## **4. Abschlussarbeit**
+## Das Abschlussprojekt
 
-#### Repetition: relative Pfade mit `here()`
+**Wie greifen die verschiedenen Bestandteile ineinander?**
 
-<br>
+![](../../images/EH14_Abschlussprojekt.png){fig-align="center" width="100%"}
 
-Relative Pfade starten im Projektordner (dort, wo `ryouready.Rproj` liegt)
-
-Es gibt zwei Varianten:
-
-<br>
-
-**Variante 1: relativer Pfad von Hand**
-
-```{r, echo=TRUE, eval=FALSE}
-dat_pct <- read.csv("data/raw/data_pct.csv")
-```
-
-<br>
-
-**Logik:**
-
-```         
-Projektordner
-└── data
-    └── raw
-        └── data_pct.csv
-```
+**Der Datenanalyseplan wird vor der Durchführung der Datenaufbereitung und -analyse erstellt, das Codebook während der Datenaufbereitung fortlaufend aktualisiert!**
 
 ------------------------------------------------------------------------
 
-## **4. Abschlussarbeit**
+## Datenanalyseplan
 
-#### Repetition: relative Pfade mit `here()`
+**Aus welcher Perspektive wird der Datenanalyseplan geschrieben?**
 
-<br>
+![](../../images/EH14_Datenanalyseplan.png){fig-align="center" width="100%"}
 
-**Variante 2: relativer Pfad mit `here()`**
-
-```{r, echo=TRUE, eval=FALSE}
-dat_pct <- read.csv(
-  here::here("data", "raw", "data_pct.csv")
-)
-```
-
-<br>
-
-**Logik:**
-
-```         
-here::here("data", "raw", "data_pct.csv")
-```
-
-baut automatisch den passenden Pfad aus den einzelnen Teilen:
-
-```         
-Projektordner/data/raw/data_pct.csv
-```
-
-------------------------------------------------------------------------
-
-## **4. Abschlussarbeit**
-
-#### Repetition: Anpassung des YAML-Headers
-
-<br>
-
-**4.5 Formelle Vorgaben:** Warn- und Fehlermeldungen werden nicht unterdrückt, sondern transparent dargestellt und interpretiert...
-
-→ Der YAML-Header muss in beiden R Skripten (processing und analysis) angepasst werden!
-
-<br>
-
-![](../../images/EH_14/yaml_header.png){fig-align="center" width="411"}
+**Beschreibt vorab euer geplantes Vorgehen. Dokumentiert die konkreten Befunde und deren Behandlung anschliessend in den R-Skripten (und im Codebook).**
 
 ::: notes
-warning: true
+Beim Überarbeiten eures Datenanalyseplans ist insbesondere die zeitliche Perspektive wichtig, aus der ihr dieses Dokument schreibt.
 
-message: true
+Wir befinden uns gedanklich an dem Punkt, an dem euch eure individuell simulierten Rohdaten bereitgestellt wurden, ihr diese aber noch nicht systematisch aufbereitet oder analysiert habt.
+
+Ihr verfügt bereits über umfangreiches Wissen zur Originalstudie. Ihr kennt deren Forschungsfragen, Hypothesen, Untersuchungsdesign, Variablen und publizierte Ergebnisse. Ihr wisst ebenfalls, wie euch die simulierten Daten bereitgestellt wurden, welche Stichprobengrösse angestrebt wrd und dass darin gezielt Fehlerquellen integriert wurden.
+
+Was ihr zu diesem Zeitpunkt aber noch nicht wissen könnt, ist beispielsweise, welche konkreten Variablen von diesen Fehlerquellen betroffen sind oder wie viele fehlende Werte in euren Daten vorhanden sind.
+
+Ihr könnt und sollt aber bereits beschreiben, wie ihr die entsprechenden Probleme identifiziert und bei deren Auftreten damit umgehen werdet.
+
+Die konkreten Befunde und die tatsächlich vorgenommenen Bereinigungen dokumentiert ihr anschliessend im Processing-Skript.
+
+Wenn ihr bereits mit euren simulierten Daten gearbeitet habt, sollt ihr das unter euren Vorkenntnissen transparent berücksichtigen. Es geht darum, geplante und nachträglich getroffene Entscheidungen voneinander unterscheiden zu können.
 :::
 
 ------------------------------------------------------------------------
 
-## **4. Abschlussarbeit**
+## Datenanalyseplan
 
-#### Verlängerung der Abgabefrist
+**Was muss für das Abschlussprojekt angepasst werden?**
+
+![](../../images/EH14_Datenanalyseplan_Anpassungen.png){fig-align="center" width="100%"}
+
+**Detaillierte Informationen in den Muddiest Points III**
+
+Unterschiedliche simulierte Daten führen nicht automatisch zu unterschiedlichen Datenanalyseplänen. Die Pläne können sich aber aufgrund eurer individuellen methodischen Entscheidungen unterscheiden.
+
+::: notes
+Ihr müsst für das Abschlussprojekt selbstverständlich keinen vollständig neuen Datenanalyseplan erstellen. Als Grundlage verwendet ihr euren bisherigen, bereits überarbeiteten Datenanalyseplan zur Originalstudie.
+
+Allerdings gibt es einige Abschnitte, die ihr aufgrund der veränderten Datengrundlage besonders sorgfältig überprüfen und ggf. anpassen müsst.
+
+-   Bei Data Access, Data Identifiers und Data Collection Procedures soll deutlich werden, woher eure Daten stammen, wie ihr Zugang dazu erhalten habt und dass es sich um simulierte Daten und nicht um eine neue empirische Datenerhebung handelt. Die Originalstudie bleibt weiterhin die inhaltliche Grundlage.
+
+-   Bei Missing Data und Unit of Analysis/Data Exclusion beschreibt ihr, wie ihr mögliche Probleme identifizieren werdet, unter welchen Bedingungen eine Bereinigung oder ein Ausschluss notwendig wäre und welche Stichprobengrösse ihr erwartet. Die konkreten Ergebnisse dieser Überprüfung gehören ins Processing-Skript.
+
+-   Bei den statistischen Analysen habt ihr an verschiedenen Stellen Entscheidungsmöglichkeiten. Diese Entscheidungen sollen eindeutig aus eurem Datenanalyseplan hervorgehen. Beachtet dabei die Besonderheit der Abschlussarbeit, dass die vorgesehenen Post-hoc-Tests der Mixed ANOVA und der MMQ-ANOVA auch dann durchzuführen sind, wenn die entsprechende ANOVA nicht signifikant ausfällt. Weitere Post-hoc-Tests können im Rahmen der vorgesehenen Freiheiten ergänzt werden.
+
+-   Auch den Abschnitt zu euren Vorkenntnissen solltet ihr nochmals überprüfen und anpassen. Ihr habt im Laufe des Semesters bereits mit den Originaldaten gearbeitet und kennt die Analysen und deren Ergebnisse. Dieses Wissen soll transparent festgehalten werden.
+:::
+
+------------------------------------------------------------------------
+
+## Codebook
+
+**Was muss aufgrund der neuen Datengrundlage angepasst werden?**
 
 <br>
 
-Die Abgabefrist der Abschlussarbeit wurde um eine Woche verlängert.
+Die simulierte Datengrundlage und die individuell integrierten Fehlerquellen führen dazu, dass einzelne Angaben in euren Codebooks angepasst werden müssen.
 
-→ Deadline ist neu der `21.06.2026, 23:55 Uhr`
+![](../../images/EH14_Codebook.png){fig-align="center" width="100%"}
+
+::: notes
+Für das Abschlussprojekt verwendet ihr am besten euer bisherigen Codebook. Da ihr weiterhin grundsätzlich dieselben Variablen untersucht, bleiben viele Angaben unverändert.
+
+Aufgrund der integrierten Fehlerquellen kann es aber sein, dass ihr einzelne Items umbenennen, invertieren oder Skalierungen korrigieren müsst.
+
+Als Regel könnt ihr euch merken, dass euer Codebook die Variablen des vollständig aufbereiteten Datensatzes beschreiben soll. Wenn ihr eine Variable im Rahmen der Datenaufbereitung verändert habt, soll diese Veränderung zusätzlich durch einen kurzen Kommentar im Codebook nachvollziehbar sein. Das haben wir auch bereits bei den Originaldaten gemacht, wo ihr bspw. die Transformation von der 0-10 zu der 0-100 Skala kurz festgehalten habt.
+
+Ihr müsst dabei aber nicht den gesamten Datenaufbereitungsprozeess erneut dokumentieren. Allgemeine Aufbereitungsschritte, wie das Entfernen doppelter Beobachtungen, der Ausschluss ganzer Zeilen oder das Zusammenfügen der Datensätze, gehören ausschliesslich ins Processing-Skript.
+
+Das Codebook konzentriert sich hingegen auf die einzelnen Variablen, deren Eigenschaften und die für ihr Verständnis relevanten Transformationen.
+
+Da bei euch unterschiedliche Fehlerquellen vorliegen können, werden sich insbesondere die Kommentare zwischen euren Codebooks teilweise unterscheiden. Die Eigenschaften der finalen Variablen können trotzdem identisch sein.
+:::
 
 ------------------------------------------------------------------------
 
-## **4. Abschlussarbeit**
+## Ein konsistentes Abschlussprojekt
 
-#### Feedback-Möglichkeiten zur Arbeit
+**Passen alle Bestandteile eures Projekts zusammen?**
+
+![](../../images/EH14_Abschluss.png){fig-align="center" width="100%"}
+
+------------------------------------------------------------------------
+
+## Evaluation & Recap
+
+**Was nehmt ihr aus dem Semester mit?**
+
+![](../../images/EH14_Recap.png){fig-align="center" width="100%"}
+
+::: notes
+Bevor wir zur individuellen Arbeitsphase übergehen, möchte ich euch bitten, kurz auf das vergangene Semester zurückzublicken. Überlegt euch einmal, wo ihr zu Beginn des Semesters gestanden habt und welche Schritte eines wissenschaftlichen Forschungsprozesses ihr inzwischen selbstständig umsetzen könnt.
+
+Wir haben euch dazu auf ILIAS eine kurze Zusatzevaluation bereitgestellt. Damit möchten wir insbesondere euren individuellen Lernfortschritt über das gesamte Semester hinweg erfassen und nochmals eine Rückmeldung dazu erhalten, welche Aspekte des Seminars euch beim Lernen geholfen haben und wo ihr noch Möglichkeiten zur Verbesserung seht.
+
+Zusätzlich findet ihr dort auch die Umfrage zur Selbstbeurteilung eurer eigenen Mitarbeit. Ihr könnt euch dort selber 0-7 Puntke vergeben.
+:::
+
+------------------------------------------------------------------------
+
+## Individuelle Arbeitsphase
+
+**Hands-on Übungen, R-Hausübung II und Abschlussprojekt**
 
 <br>
 
--   Wenn du individuelles Feedback zu deiner Abschlussarbeit möchtest
-
--   Infos zur genauen Zusammensetzung deiner Note
-
--   Oder anderen Seminar-bezogenen Dinge
-
-👉 Selbstständig bei uns (laura.hirt\@unibe.ch / sandra.grinschgl\@unibe.ch) melden!
+![](../../images/EH14_Arbeitsphase.png){fig-align="center" width="100%"}
 
 ------------------------------------------------------------------------
 
-## **5. Recap**
-
-#### **Konzeptionelle Kompetenzen**
-
-<br>
-
--   Replikationskrise und ihre Ursachen
-
--   Open-Science-Praktiken
-
--   Massnahmen zur Steigerung der Transparenz, z.B. durch **Datenanalysepläne** und **Codebooks**
-
--   Grundlagen des FAIR Forschungsdatenmanagement – PsychDS
-
-------------------------------------------------------------------------
-
-## **5. Recap**
-
-#### **Praktische Kompetenzen**
-
-<br>
-
--   RStudio und Pakete installieren, laden und nutzen
-
--   Anlegen von Projekten; Einführung in die RStudio- und Quarto-Benutzeroberfläche
-
--   Coding-Basics: z.B. Verktoren, Operatoren, Objekte, Working Directory
-
--   Stilregeln und systematische Fehlersuche (Error Detection) in R
-
--   Daten importieren und exportieren
-
--   Manipulation von Data Frames, Matrizen und Listen
-
--   Daten zwischen Wide- und Long-Format umwandeln
-
--   Verwendung des Pipe-Operators `%>%` oder `|>`
-
-------------------------------------------------------------------------
-
-## **5. Recap**
-
-#### **Praktische Kompetenzen**
-
-<br>
-
--   Umgang mit fehlenden Werten
-
--   Filtern, Manipulation und Gruppierung von Datensätzen (Data Wrangling)
-
--   Umkodieren von Variablen
-
--   Berechnen von deskriptiven Statistiken (z. B. Mittelwerte, Standardabweichungen, Schiefe, Kurtosis)
-
--   Überprüfung der Normalverteilung inkl. visueller Darstellung der Residuen
-
--   Berechnung von Skalenreliabilitäten
-
--   Datenvisualisierungen
-
--   Korrelationen und Regressionen
-
--   t-Tests und ANOVAs (inkl. Überprüfung der Voraussetzungen und Berechnung von Effektstärken)
-
-------------------------------------------------------------------------
-
-## **5. Recap**
-
-#### **Was dieses Seminar nicht leisten konnte**
-
-<br>
-
--   vollständige Wiederholung/Auffrischung der Statistik
-
--   „Kochbuch“ für jede mögliche Masterarbeit
-
--   vollständiges Cheatsheet mit „allen Funktionen“ in R
-
--   komplexe statistische Modelle, z.B. Strukturgleichungsmodelle oder Mehrebenenmodelle
-
-    -   Siehe weiterführende Methodenseminare der Abteilungen Gesundheitspsychologie und Psychologie der Digitalisierung
-
-------------------------------------------------------------------------
-
-## **6. Recap: Evaluation & Abschluss**
-
-#### **Selbstevaluation der Mitarbeit**
-
-<br>
-
--   **14 Punkte insgesamt**
-
--   **7 Punkte dürft ihr euch selbst vergeben**
-
-👉Umfrage auf ILIAS (Woche 14)!
-
-![](../../images/EH_14/evaluation_mitarbeit.png){fig-align="center"}
-
-------------------------------------------------------------------------
-
-## **6. Recap: Evaluation & Abschluss**
-
-#### **Seminarevaluation: Standardfragebogen der Uni**
-
-<br>
-
-**Bitte verwendet den Link, welcher zu eurer Gruppe gehört!**
-
-------------------------------------------------------------------------
-
-## Gruppe Laura 12:15
-
-<https://scanserveruls.unibe.ch/evasys/public/online/index/index?online_php=&pswd=SMKNC&ONLINEID=157540934219219477945284313175345624895804>
-
-![](../../images/EH_14/eval_laura.png){fig-align="center"}
-
-------------------------------------------------------------------------
-
-## Gruppe Sandra 16:15
-
-<https://scanserveruls.unibe.ch/evasys/online.php?pswd=KE6VY> 
-
-![](../../images/EH_14/eval_sandra.png){fig-align="center"}
-
-------------------------------------------------------------------------
-
-## **6. Recap: Evaluation & Abschluss**
-
-#### **Zusatzfragebogen**
-
-<br>
-
-**Auf ILIAS in Ordner EH14**
-
-![](../../images/EH_14/Zusatzeval.png){fig-align="center"}
-
-------------------------------------------------------------------------
-
-## **Weiterführende Ressourcen**
-
-<br>
-
-![](../../images/EH_14/ressourcen.png){fig-align="center"}
-
-------------------------------------------------------------------------
-
-## Methodenberatung
-
-<br>
-
-<p align="center">
-
-<img src="../../images/EH_14/methodenberatung.png" style="max-height: 75vh; width: auto;"/>
-
-</p>
-
-------------------------------------------------------------------------
-
-## Schöne Sommerferien und alles Gute!
-
-![](../../images/EH_14/sommerferien.png){fig-align="center"}
-
-Bei Fragen: Forum nutzen!
+![](../../images/EH14_Schluss.png){fig-align="center" width="100%"}
