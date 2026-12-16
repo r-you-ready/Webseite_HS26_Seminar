@@ -52,7 +52,7 @@ website:
             text: "Einheit 12 - 02.12.2026"
           - href: scripts/01_slides/EH_13.qmd
             text: "Einheit 13 - 09.12.2026"
-          - href: scripts/01_slides/EH_13.qmd
+          - href: scripts/01_slides/EH_14.qmd
             text: "Einheit 14 - 16.12.2026"
       - href: scripts/02_excercises/Übungen.qmd
         text: "Übungen zu den Einheiten"
