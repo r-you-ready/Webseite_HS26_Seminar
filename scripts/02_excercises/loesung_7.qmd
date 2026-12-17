@@ -3,12 +3,13 @@ title: "Hands-on Block 7A: Mixed ANOVA und weiterführende Vergleiche (Einheit 1
 editor: visual
 format:
   html:
-    toc: true
-    toc-depth: 3
-    code-tools: false
+    code-tools:
+       source: downloads/loesung_7_solution.qmd
+       toggle: false
+       caption: "Download der Lösungsdatei"
 filters:
   - conditional_content
-show_solutions: false
+show_solutions: true
 draft: false
 ---
 
