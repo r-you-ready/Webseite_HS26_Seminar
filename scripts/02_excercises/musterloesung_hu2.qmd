@@ -42,7 +42,7 @@ Alle Daten sind simuliert. Aus den Ergebnissen lassen sich keine Rückschlüsse 
 Beide Dateien befinden sich im Ordner `data/raw/`. Sie sind durch Kommas getrennt und verwenden einen Punkt als Dezimaltrennzeichen. Die Daten sind bereits vollständig und bereinigt. In beiden Dateien kommt dieselbe Person jeweils genau einmal vor; die Reihenfolge der Zeilen ist unterschiedlich.
 
 | Datei | Variable | Bedeutung |
-|----|----|----|
+|------------------------|------------------------|------------------------|
 | `gruppenzuteilung.csv` | `vp_id` | Eindeutige Personen-ID |
 |  | `bedingung` | Zugewiesene Lernbedingung |
 | `testergebnisse.csv` | `vp_id` | Dieselbe Personen-ID |
@@ -71,6 +71,9 @@ Für die Analysen müssen die Gruppenzuteilung und die Messwerte in einem gemein
 
 ```{r, include = FALSE}
 library(tidyverse)
+library(afex)
+library(effectsize)
+library(emmeans)
 
 gruppen <- read_csv("raw/gruppenzuteilung.csv")
 
@@ -331,7 +334,7 @@ Die subjektive Lernsicherheit ist sowohl beim Wiederlesen ($M$ = 77.00) als auch
 Die Mixed ANOVA prüft drei unterschiedliche Effekte:
 
 | Effekt | Welche Frage wird geprüft? |
-|----|----|
+|------------------------------------|------------------------------------|
 | Haupteffekt Lernbedingung | Unterscheiden sich die Gruppen in ihrer Lernleistung, gemittelt über T1 und T2? |
 | Haupteffekt Messzeitpunkt | Unterscheidet sich die Lernleistung zwischen T1 und T2, gemittelt über die Gruppen? |
 | Interaktion Lernbedingung × Messzeitpunkt | Unterscheiden sich die Gruppen im Ausmass ihrer Veränderung von T1 zu T2? |
@@ -459,7 +462,7 @@ Ergänze die Tabelle mit den sechs p-Werten und den dazugehörigen Effektstärke
 Berechnungsweg: zweiseitige unabhängige Student-t-Tests, getrennt für T1 und T2; unkorrigierte p-Werte. Effektstärke: Cohen's $d$ mit gepoolter Standardabweichung; erste minus zweite Gruppe.
 
 | Gruppenvergleich | T1: p-Wert | T1: Effektstärke | T2: p-Wert | T2: Effektstärke |
-|----|---:|---:|---:|---:|
+|---------------|--------------:|--------------:|--------------:|--------------:|
 | Kontrolle – Wiederlesen | .754 | 0.08 | \< .001 | −1.16 |
 | Kontrolle – Abruftraining | .383 | 0.23 | \< .001 | −2.28 |
 | Wiederlesen – Abruftraining | .531 | 0.16 | \< .001 | −1.34 |
@@ -514,7 +517,7 @@ effectsize::cohens_d(change ~ bedingung, data = dat_change_wa,
 **Meine Antwort:**
 
 | Gruppenvergleich | p-Wert (Student-t-Test) | Cohen's $d$ der Veränderungen |
-|:---|---:|---:|
+|:-----------------------|-----------------------:|-----------------------:|
 | Kontrolle – Wiederlesen | \< .001 | −1.36 |
 | Kontrolle – Abruftraining | \< .001 | −2.55 |
 | Wiederlesen – Abruftraining | \< .001 | −1.43 |
