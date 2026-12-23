@@ -1,0 +1,528 @@
+---
+title: "Mögliche Musterlösung R-Hausübung 2"
+subtitle: "Von zwei Datensätzen zur statistischen Auswertung"
+author: "Laura Hirt"
+lang: de-CH
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    code-copy: true
+    embed-resources: true
+execute:
+  echo: true
+  message: false
+editor: source
+---
+
+**Wichtig:** Es handelt sich hierbei um eine mögliche Musterlösung von vielen. Eure Lösung darf durchaus von unserer Variante abweichen! Es sind verschiedene alternative Wege möglich. Wichtig ist uns, dass ihr euer Vorgehen verstanden und kommentiert habt.
+
+Diese Musterlösung verwendet partielles Eta-Quadrat und Cohen's $d$ mit gepoolter Standardabweichung. Für die Paarvergleiche werden die unabhängigen Student-t-Tests als Hauptweg und die modellbasierten Vergleiche als Alternative gezeigt. Ein geeigneter Berechnungsweg pro Aufgabe genügt; auch andere im Seminar behandelte Effektstärken sind zulässig. Die Tabellen enthalten gerundete Referenzwerte.
+
+## Informationen zur Studie
+
+Alle Personen erhalten dieselben Lernmaterialien und absolvieren nach einer gemeinsamen Lernphase einen ersten Wissenstest (T1, Prätest). Anschliessend werden sie zufällig einer von drei gleich langen Übungsbedingungen zugeteilt:
+
+-   `kontrolle`: neutrale Aktivität ohne gezieltes Wiederholen der Lerninhalte.
+-   `wiederlesen`: erneutes Lesen der Lernmaterialien.
+-   `abruftraining`: aktives Abrufen der Lerninhalte aus dem Gedächtnis.
+
+Nach der Übungsphase (T2) geben alle Personen zunächst an, wie sicher sie sich sind, die Lerninhalte korrekt wiedergeben zu können (subjektive Lernsicherheit). Anschliessend absolvieren sie einen zweiten, mit dem ersten vergleichbaren Wissenstest (Posttest).
+
+Wir interessieren uns für zwei Forschungsfragen:
+
+**Forschungsfrage 1:** Unterscheiden sich die drei Lernbedingungen hinsichtlich der subjektiven Lernsicherheit nach der Übungsphase?
+
+**Forschungsfrage 2:** Unterscheiden sich die drei Lernbedingungen hinsichtlich der Veränderung der objektiven Lernleistung vom Prä- zum Posttest?
+
+Alle Daten sind simuliert. Aus den Ergebnissen lassen sich keine Rückschlüsse auf die tatsächliche Wirksamkeit der Lernstrategien ziehen.
+
+### Datensätze
+
+Beide Dateien befinden sich im Ordner `data/raw/`. Sie sind durch Kommas getrennt und verwenden einen Punkt als Dezimaltrennzeichen. Die Daten sind bereits vollständig und bereinigt. In beiden Dateien kommt dieselbe Person jeweils genau einmal vor; die Reihenfolge der Zeilen ist unterschiedlich.
+
+| Datei | Variable | Bedeutung |
+|----|----|----|
+| `gruppenzuteilung.csv` | `vp_id` | Eindeutige Personen-ID |
+|  | `bedingung` | Zugewiesene Lernbedingung |
+| `testergebnisse.csv` | `vp_id` | Dieselbe Personen-ID |
+|  | `test_vor` | Lernleistung bei T1 (0–100 Punkte) |
+|  | `test_nach` | Lernleistung bei T2 (0–100 Punkte) |
+|  | `lernsicherheit` | Subjektive Lernsicherheit bei T2 (0 = überhaupt nicht sicher, 100 = vollkommen sicher) |
+
+Höhere Werte stehen für bessere Testleistungen bzw. höhere subjektive Sicherheit. Die Lernsicherheit wurde nur bei T2 erhoben.
+
+### Festlegungen für die Auswertung
+
+-   Verwende alle Personen und ein Signifikanzniveau von $\alpha = .05$. Eine zusätzliche Datenbereinigung oder Prüfung der statistischen Voraussetzungen ist nicht erforderlich.
+-   Berechne für die ANOVAs und **für jeden einzelnen Post-hoc-Vergleich (auch bei nicht signifikanten Ergebnissen)** jeweils eine geeignete, im Seminar behandelte Effektstärke. Benenne die verwendete Effektstärke eindeutig (z. B. partielles $\eta^2$ für eine ANOVA oder Cohen's $d$ für einen Paarvergleich).
+-   Für die Post-hoc-Tests kannst du jeweils zwischen unabhängigen t-Tests und modellbasierten Paarvergleichen mit `emmeans()` und `pairs()` wählen. Ein Berechnungsweg pro Aufgabe genügt.
+-   Verwende **unkorrigierte p-Werte**. Wenn du mit `pairs()` arbeitest, setze `adjust = "none"`, damit keine automatische Korrektur erfolgt.
+-   Die vorgeschlagenen Objektnamen dienen der Orientierung; eigene verständliche Namen sind ebenfalls möglich. Lass die bereitgestellten CSV-Dateien unverändert.
+
+## Aufgabe 1: Daten einlesen und zusammenführen (ca. 8 Minuten)
+
+Für die Analysen müssen die Gruppenzuteilung und die Messwerte in einem gemeinsamen Datensatz vorliegen.
+
+1.  Lade die benötigten R-Pakete und lies beide CSV-Dateien aus `data/raw/` ein.
+2.  Führe die Datensätze anhand der gemeinsamen Personen-ID (`vp_id`) zusammen. Speichere den gemeinsamen Datensatz als `dat_wide`.
+3.  Stelle sicher, dass `vp_id` und `bedingung` als Faktoren und die drei Messvariablen als numerische Variablen vorliegen.
+4.  Gib die Anzahl Personen insgesamt und pro Lernbedingung aus.
+
+```{r, include = FALSE}
+library(tidyverse)
+
+gruppen <- read_csv("raw/gruppenzuteilung.csv")
+
+tests <- read_csv("raw/testergebnisse.csv")
+
+dat_wide <- left_join(gruppen, tests, by = "vp_id") |>
+  mutate(
+    vp_id = factor(vp_id),
+    bedingung = factor(bedingung,
+                       levels = c("kontrolle", "wiederlesen", "abruftraining")),
+    across(c(test_vor, test_nach, lernsicherheit), as.numeric)
+  )
+```
+
+```{r, echo=TRUE, eval=FALSE}
+#| label: import-merge
+
+# Benötigte Pakete laden
+library(tidyverse)
+library(afex)
+library(effectsize)
+library(emmeans)
+
+# Beide CSV-Dateien aus data/raw/ einlesen
+gruppen <- read_csv("data/raw/gruppenzuteilung.csv")
+tests <- read_csv("data/raw/testergebnisse.csv")
+
+# Daten mergen und speichern; Datentypen sicherstellen
+dat_wide <- left_join(gruppen, tests, by = "vp_id") |>
+  mutate(
+    vp_id = factor(vp_id),
+    bedingung = factor(bedingung,
+                       levels = c("kontrolle", "wiederlesen", "abruftraining")),
+    across(c(test_vor, test_nach, lernsicherheit), as.numeric)
+  )
+
+# Übersicht; Personen insgesamt und nach Bedingung
+glimpse(dat_wide)
+nrow(dat_wide)
+count(dat_wide, bedingung)
+```
+
+Die Ausgaben im R-Output genügen; eine zusätzliche schriftliche Antwort ist nicht erforderlich.
+
+**Erwartete Ausgabe:** 90 Personen, je 30 pro Lernbedingung. `dat_wide` enthält 90 Zeilen und 5 Variablen. Die ID und die Lernbedingung sind Faktoren; die drei Messvariablen sind numerisch.
+
+## Aufgabe 2: Datenstruktur für die Mixed ANOVA vorbereiten (ca. 7 Minuten)
+
+Für die One-Way ANOVA verwenden wir `dat_wide`, da pro Person ein Wert der Lernsicherheit vorliegt. Für die Mixed ANOVA benötigen wir dagegen die beiden Wissenstestwerte im Long-Format (eine Zeile pro Person und Messzeitpunkt).
+
+1.  Erstelle aus `dat_wide` den Datensatz `dat_long`, indem du die beiden Wissenstestvariablen `test_vor` und `test_nach` ins Long-Format überführst. Der neue Datensatz soll folgende vier Variablen enthalten:
+
+    -   `vp_id`: Personen-ID
+    -   `bedingung`: Lernbedingung
+    -   `messzeitpunkt`: Zeitpunkt des Wissenstests
+    -   `lernleistung`: Punktzahl im jeweiligen Wissenstest
+
+    Die Variable `lernsicherheit` wird in `dat_long` nicht benötigt.
+
+2.  Stelle sicher, dass `messzeitpunkt` ein Faktor mit den chronologisch angeordneten Stufen `test_vor` und `test_nach` ist.
+
+3.  Gib die Anzahl Zeilen in `dat_long` aus. Behalte `dat_wide` für Aufgabe 4 bei.
+
+```{r}
+#| label: long-format
+
+# Long-Datensatz mit messzeitpunkt als Faktor mit chronologischen Stufen
+dat_long <- dat_wide |>
+  select(vp_id, bedingung, test_vor, test_nach) |>
+  pivot_longer(
+    cols = c(test_vor, test_nach),
+    names_to = "messzeitpunkt",
+    values_to = "lernleistung"
+  ) |>
+  mutate(messzeitpunkt = factor(messzeitpunkt,
+                                 levels = c("test_vor", "test_nach")))
+
+nrow(dat_long)
+```
+
+Die Ausgabe im R-Output genügt; eine zusätzliche schriftliche Antwort ist nicht erforderlich.
+
+**Erwartete Ausgabe:** 180 Zeilen (90 Personen × 2 Messzeitpunkte) und 4 Variablen. `dat_wide` bleibt unverändert.
+
+## Aufgabe 3: Lernleistung visualisieren (ca. 12 Minuten)
+
+Bevor wir die Veränderung der Lernleistung statistisch testen, verschaffen wir uns einen Überblick über die beobachteten Gruppenverläufe.
+
+1.  Berechne anhand von `dat_long` für jede Kombination aus Lernbedingung und Messzeitpunkt den Mittelwert und den Standardfehler der Lernleistung.
+
+2.  Erstelle daraus ein Verlaufsdiagramm. Es soll folgende Elemente enthalten:
+
+    -   x-Achse: Messzeitpunkt (T1 und T2 in chronologischer Reihenfolge)
+    -   y-Achse: mittlere Lernleistung
+    -   drei unterscheidbare Linien mit Datenpunkten (eine Linie pro Lernbedingung)
+    -   Fehlerbalken (Mittelwert ± 1 Standardfehler)
+    -   verständliche Achsen- und Legendenbeschriftungen
+
+    Eine einfache grafische Gestaltung genügt.
+
+```{r}
+#| label: verlauf
+
+# Die Werte pro Kombination aus Lernbedingung x Messzeitpunkt (6) erstellen und speichern
+dat_desc <- dat_long |>
+  group_by(bedingung, messzeitpunkt) |>
+  summarise(
+    M = mean(lernleistung),
+    SE = sd(lernleistung) / sqrt(n()),
+    .groups = "drop"
+  )
+
+dat_desc
+
+# Verlaufsdiagramm erstellen
+p_verlauf <- ggplot(dat_desc,
+                    aes(x = messzeitpunkt, y = M,
+                        colour = bedingung, group = bedingung)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 2.5) +
+  geom_errorbar(aes(ymin = M - SE, ymax = M + SE), width = 0.08) +
+  scale_x_discrete(labels = c("test_vor" = "T1 (Prätest)",
+                              "test_nach" = "T2 (Posttest)")) +
+  scale_colour_manual(values = c("kontrolle" = "#808080",
+                                 "wiederlesen" = "#CC7293",
+                                 "abruftraining" = "#5484A5"),
+                      labels = c("Kontrolle", "Wiederlesen", "Abruftraining")) +
+  labs(x = "Messzeitpunkt", y = "Mittlere Lernleistung (Punkte)",
+       colour = "Lernbedingung") +
+  theme_minimal(base_size = 13)
+
+p_verlauf
+```
+
+Beschreibe in 1–2 Sätzen, wie sich die mittlere Lernleistung in den drei Gruppen von T1 zu T2 entwickelt. Beschränke dich dabei auf das sichtbare Muster, ohne Aussagen zur statistischen Signifikanz zu treffen.
+
+**Meine Antwort:** Die mittlere Lernleistung steigt von T1 zu T2 in allen drei Gruppen, am stärksten beim Abruftraining, gefolgt vom Wiederlesen und der Kontrollgruppe. Bei T1 liegen die Gruppenmittelwerte nahe beieinander, bei T2 sind die Unterschiede deutlicher.
+
+| Lernbedingung | T1: M | T1: SE | T2: M | T2: SE |
+|:--------------|------:|-------:|------:|-------:|
+| Kontrolle     | 49.97 |   2.09 | 53.31 |   1.80 |
+| Wiederlesen   | 49.12 |   1.69 | 63.56 |   1.38 |
+| Abruftraining | 47.65 |   1.61 | 74.29 |   1.54 |
+
+*Die Tabelle dient hier nur als zusätzliche Referenz für die Visualisierung und ist in der Abgabe nicht verlangt.*
+
+## Aufgabe 4: One-Way ANOVA und Post-hoc-Tests (ca. 18 Minuten)
+
+**Forschungsfrage 1:** Unterscheiden sich die drei Lernbedingungen hinsichtlich der subjektiven Lernsicherheit nach der Übungsphase?
+
+Da die Lernsicherheit nur bei T2 erhoben wurde, vergleichen wir hierfür drei unabhängige Gruppen.
+
+### 4.1 One-Way ANOVA
+
+1.  Führe mit `dat_wide` eine One-Way ANOVA durch, um die subjektive Lernsicherheit (`lernsicherheit`) zwischen den drei Lernbedingungen (`bedingung`) zu vergleichen.
+2.  Berechne eine geeignete ANOVA-Effektstärke und lass dir die Ergebnisse ausgeben.
+
+```{r}
+#| label: one-way
+
+# One-Way ANOVA berechnen
+anova_one <- afex::aov_4(
+  lernsicherheit ~ bedingung + (1 | vp_id),
+  data = dat_wide
+)
+
+# Ergebnisse ausgeben lassen
+summary(anova_one)
+
+# Effektstärke berechnen
+effectsize::eta_squared(anova_one, partial = TRUE)
+```
+
+Ergänze die Tabelle und halte in einem kurzen Satz fest, ob sich die Lernbedingungen hinsichtlich der Lernsicherheit insgesamt signifikant unterscheiden.
+
+**Meine Antwort:**
+
+Verwendete Effektstärke: partielles Eta-Quadrat ($\eta_p^2$).
+
+| Effekt        | F-Wert | df1 | df2 |  p-Wert | Effektstärke |
+|---------------|-------:|----:|----:|--------:|-------------:|
+| Lernbedingung |  36.44 |   2 |  87 | \< .001 |         .456 |
+
+Die Lernbedingungen unterscheiden sich insgesamt signifikant in ihrer subjektiven Lernsicherheit bei T2, *F*(2, 87) = 36.44, *p* \< .001, $\eta_p^2$ = .456. Der beobachtete Gruppeneffekt ist gross.
+
+### 4.2 Post-hoc-Tests
+
+Falls die One-Way ANOVA signifikant ist, untersuche, zwischen welchen Lernbedingungen sich die subjektive Lernsicherheit unterscheidet.
+
+1.  Vergleiche die drei Gruppenpaare aus der untenstehenden Tabelle. Verwende entweder unabhängige t-Tests oder modellbasierte Paarvergleiche mit `emmeans()` und `pairs()`.
+2.  Berechne für jeden der drei Vergleiche eine geeignete Effektstärke.
+
+Verwende unkorrigierte p-Werte.
+
+```{r}
+#| label: posthoc-one
+
+# Gruppenpaare einmalig vorbereiten (auch für Aufgabe 5.2 verwendbar)
+dat_kw <- dat_wide |>
+  filter(bedingung %in% c("kontrolle", "wiederlesen"))
+
+dat_ka <- dat_wide |>
+  filter(bedingung %in% c("kontrolle", "abruftraining"))
+
+dat_wa <- dat_wide |>
+  filter(bedingung %in% c("wiederlesen", "abruftraining"))
+
+# Weg A: einzelne unabhängige Student-t-Tests
+t_kw_sicherheit <- t.test(lernsicherheit ~ bedingung, data = dat_kw,
+                         var.equal = TRUE)
+t_ka_sicherheit <- t.test(lernsicherheit ~ bedingung, data = dat_ka,
+                         var.equal = TRUE)
+t_wa_sicherheit <- t.test(lernsicherheit ~ bedingung, data = dat_wa,
+                         var.equal = TRUE)
+
+t_kw_sicherheit
+t_ka_sicherheit
+t_wa_sicherheit
+
+# Weg B: alternativ modellbasierte Paarvergleiche
+emm_sicherheit <- emmeans(anova_one, ~ bedingung)
+emm_sicherheit
+pairs(emm_sicherheit, adjust = "none")
+
+# Cohen's d für beide Wege
+d_kw_sicherheit <- effectsize::cohens_d(lernsicherheit ~ bedingung, data = dat_kw,
+                                     pooled_sd = TRUE)
+d_ka_sicherheit <- effectsize::cohens_d(lernsicherheit ~ bedingung, data = dat_ka,
+                                     pooled_sd = TRUE)
+d_wa_sicherheit <- effectsize::cohens_d(lernsicherheit ~ bedingung, data = dat_wa,
+                                     pooled_sd = TRUE)
+
+d_kw_sicherheit
+d_ka_sicherheit
+d_wa_sicherheit
+```
+
+Ergänze die Tabelle mit den p-Werten und Effektstärken. Fasse anschliessend in 1–2 Sätzen zusammen, welche Gruppen sich signifikant unterscheiden und welche Gruppe bei einem signifikanten Unterschied jeweils die höhere Lernsicherheit aufweist. Nutze dazu bei Bedarf die Gruppenmittelwerte.
+
+**Meine Antwort:**
+
+Berechnungsweg: zweiseitige unabhängige Student-t-Tests (`var.equal = TRUE`), unkorrigierte p-Werte. Effektstärke: Cohen's $d$ mit gepoolter Standardabweichung; erste minus zweite Gruppe.
+
+| Gruppenvergleich            |  p-Wert | Effektstärke |
+|-----------------------------|--------:|-------------:|
+| Kontrolle – Wiederlesen     | \< .001 |        −2.08 |
+| Kontrolle – Abruftraining   | \< .001 |        −1.67 |
+| Wiederlesen – Abruftraining |    .113 |         0.42 |
+
+Die subjektive Lernsicherheit ist sowohl beim Wiederlesen ($M$ = 77.00) als auch beim Abruftraining ($M$ = 72.01) signifikant höher als in der Kontrollgruppe ($M$ = 52.01). Zwischen Wiederlesen und Abruftraining lässt sich hingegen kein statistisch signifikanter Unterschied nachweisen.
+
+**Alternative mit `emmeans()` und `pairs()`:** Die modellbasierten p-Werte lauten in derselben Reihenfolge \< .001, \< .001 und .111. Die Signifikanzentscheidungen bleiben gleich. Die oben gezeigten, separat aus den Daten berechneten Cohen's-$d$-Werte können auch für diesen Weg verwendet werden.
+
+## Aufgabe 5: Mixed ANOVA und weiterführende Vergleiche (ca. 28 Minuten)
+
+**Forschungsfrage 2:** Unterscheiden sich die drei Lernbedingungen hinsichtlich der Veränderung der objektiven Lernleistung vom Prä- zum Posttest?
+
+Die Mixed ANOVA prüft drei unterschiedliche Effekte:
+
+| Effekt | Welche Frage wird geprüft? |
+|----|----|
+| Haupteffekt Lernbedingung | Unterscheiden sich die Gruppen in ihrer Lernleistung, gemittelt über T1 und T2? |
+| Haupteffekt Messzeitpunkt | Unterscheidet sich die Lernleistung zwischen T1 und T2, gemittelt über die Gruppen? |
+| Interaktion Lernbedingung × Messzeitpunkt | Unterscheiden sich die Gruppen im Ausmass ihrer Veränderung von T1 zu T2? |
+
+Für Forschungsfrage 2 ist insbesondere die Interaktion relevant.
+
+### 5.1 Mixed ANOVA
+
+1.  Bestimme die abhängige Variable, den Within-Subjects-Faktor (Messwiederholungsfaktor) und den Between-Subjects-Faktor (Gruppenfaktor).
+2.  Führe mit `dat_long` die passende Mixed ANOVA durch und berechne für beide Haupteffekte und die Interaktion eine geeignete ANOVA-Effektstärke.
+
+```{r}
+#| label: mixed-anova
+
+# Mixed ANOVA durchführen
+anova_mixed <- afex::aov_4(
+  lernleistung ~ bedingung + (messzeitpunkt | vp_id),
+  data = dat_long
+)
+
+# Ergebnisse ausgeben lassen
+summary(anova_mixed)
+
+# Effektstärken berechnen
+effectsize::eta_squared(anova_mixed, partial = TRUE)
+```
+
+Ergänze die Angaben zu den Variablen und die Ergebnistabelle. Formuliere zu jedem Haupteffekt einen kurzen Ergebnissatz. Beantworte anschliessend Forschungsfrage 2 in 1–2 Sätzen unter Einbezug des Interaktionstests und deiner Grafik aus Aufgabe 3.
+
+Beachte: Haupteffekte beschreiben gemittelte Unterschiede. Bei einer signifikanten Interaktion darfst du daraus nicht schliessen, dass diese Unterschiede zu jedem Zeitpunkt bzw. in jeder Gruppe gleich ausfallen.
+
+**Meine Antwort:**
+
+-   Abhängige Variable: `lernleistung` (Wissenstestpunktzahl).
+-   Within-Subjects-Faktor: `messzeitpunkt` (T1, T2).
+-   Between-Subjects-Faktor: `bedingung` (Kontrolle, Wiederlesen, Abruftraining).
+-   Verwendete Effektstärke: partielles Eta-Quadrat ($\eta_p^2$).
+
+| Effekt                        | F-Wert | df1 | df2 |  p-Wert | Effektstärke |
+|-------------------------------|-------:|----:|----:|--------:|-------------:|
+| Lernbedingung                 |   9.57 |   2 |  87 | \< .001 |         .180 |
+| Messzeitpunkt                 | 265.55 |   1 |  87 | \< .001 |         .753 |
+| Lernbedingung × Messzeitpunkt |  54.81 |   2 |  87 | \< .001 |         .558 |
+
+-   Haupteffekt Lernbedingung: Mindestens zwei Lernbedingungen unterscheiden sich signifikant in ihrer über T1 und T2 gemittelten Lernleistung.
+-   Haupteffekt Messzeitpunkt: Gemittelt über alle drei Lernbedingungen ist die Lernleistung bei T2 ($M$ = 63.72) signifikant höher als bei T1 ($M$ = 48.92).
+-   Interaktion und Forschungsfrage 2: Die Veränderung der Lernleistung unterscheidet sich signifikant zwischen den Lernbedingungen. Deskriptiv zeigt die Grafik den stärksten Zuwachs beim Abruftraining (+26.63 Punkte), gefolgt vom Wiederlesen (+14.44) und der Kontrollgruppe (+3.34). Der globale Interaktionstest zeigt nicht, welche Gruppenpaare sich in ihrer Veränderung signifikant unterscheiden.
+
+Bei der Interpretation bleiben die Haupteffekte gemittelte Aussagen; sie dürfen nicht auf einzelne Zeitpunkte bzw. Gruppen übertragen werden.
+
+### 5.2 Weiterführende Vergleiche bei signifikanter Interaktion
+
+Analog zum Vorgehen von Grinschgl et al. (2021) interessiert uns, welche Gruppenunterschiede vor der Übungsphase (T1) und welche danach (T2) nachweisbar sind. Dafür vergleichen wir die Gruppen **getrennt innerhalb jedes Messzeitpunkts** (einfache Gruppeneffekte).
+
+Falls die Interaktion signifikant ist:
+
+1.  Vergleiche die drei Gruppenpaare aus der untenstehenden Tabelle zunächst bei T1 (`test_vor`) und anschliessend bei T2 (`test_nach`). Das ergibt insgesamt sechs Paarvergleiche. Verwende entweder unabhängige t-Tests oder modellbasierte Paarvergleiche mit `emmeans()` und `pairs()`.
+2.  Berechne für jeden dieser sechs Vergleiche eine geeignete Effektstärke. Die Effektstärken beziehen sich ebenfalls auf die Gruppenunterschiede innerhalb des jeweiligen Messzeitpunkts.
+
+Verwende unkorrigierte p-Werte. Zusätzliche Post-hoc-Tests zu den beiden Haupteffekten sind nicht erforderlich.
+
+```{r}
+#| label: posthoc-mixed
+
+# Die drei Gruppenpaare aus Aufgabe 4.2 wiederverwenden.
+
+# Weg A: unabhängige Student-t-Tests bei T1
+t_kw_t1 <- t.test(test_vor ~ bedingung, data = dat_kw,
+                         var.equal = TRUE)
+t_ka_t1 <- t.test(test_vor ~ bedingung, data = dat_ka,
+                         var.equal = TRUE)
+t_wa_t1 <- t.test(test_vor ~ bedingung, data = dat_wa,
+                         var.equal = TRUE)
+
+t_kw_t1
+t_ka_t1
+t_wa_t1
+
+# Weg A: unabhängige Student-t-Tests bei T2
+t_kw_t2 <- t.test(test_nach ~ bedingung, data = dat_kw,
+                         var.equal = TRUE)
+t_ka_t2 <- t.test(test_nach ~ bedingung, data = dat_ka,
+                         var.equal = TRUE)
+t_wa_t2 <- t.test(test_nach ~ bedingung, data = dat_wa,
+                         var.equal = TRUE)
+
+t_kw_t2
+t_ka_t2
+t_wa_t2
+
+# Weg B: alternativ modellbasierte Vergleiche, getrennt nach Zeitpunkt
+emm_leistung <- emmeans(anova_mixed, ~ bedingung | messzeitpunkt)
+emm_leistung
+pairs(emm_leistung, adjust = "none")
+
+# Cohen's d für beide Wege: T1
+d_kw_t1 <- effectsize::cohens_d(test_vor ~ bedingung, data = dat_kw,
+                                     pooled_sd = TRUE)
+d_ka_t1 <- effectsize::cohens_d(test_vor ~ bedingung, data = dat_ka,
+                                     pooled_sd = TRUE)
+d_wa_t1 <- effectsize::cohens_d(test_vor ~ bedingung, data = dat_wa,
+                                     pooled_sd = TRUE)
+
+d_kw_t1
+d_ka_t1
+d_wa_t1
+
+# Cohen's d für beide Wege: T2
+d_kw_t2 <- effectsize::cohens_d(test_nach ~ bedingung, data = dat_kw,
+                                     pooled_sd = TRUE)
+d_ka_t2 <- effectsize::cohens_d(test_nach ~ bedingung, data = dat_ka,
+                                     pooled_sd = TRUE)
+d_wa_t2 <- effectsize::cohens_d(test_nach ~ bedingung, data = dat_wa,
+                                     pooled_sd = TRUE)
+
+d_kw_t2
+d_ka_t2
+d_wa_t2
+```
+
+Ergänze die Tabelle mit den sechs p-Werten und den dazugehörigen Effektstärken. Fasse in je einem kurzen Satz für T1 und T2 zusammen, welche Gruppenunterschiede signifikant sind und welche Gruppe bei einem signifikanten Unterschied jeweils die höhere Lernleistung aufweist.
+
+**Meine Antwort:**
+
+Berechnungsweg: zweiseitige unabhängige Student-t-Tests, getrennt für T1 und T2; unkorrigierte p-Werte. Effektstärke: Cohen's $d$ mit gepoolter Standardabweichung; erste minus zweite Gruppe.
+
+| Gruppenvergleich | T1: p-Wert | T1: Effektstärke | T2: p-Wert | T2: Effektstärke |
+|----|---:|---:|---:|---:|
+| Kontrolle – Wiederlesen | .754 | 0.08 | \< .001 | −1.16 |
+| Kontrolle – Abruftraining | .383 | 0.23 | \< .001 | −2.28 |
+| Wiederlesen – Abruftraining | .531 | 0.16 | \< .001 | −1.34 |
+
+-   T1 (Prätest): Keiner der drei Gruppenvergleiche ist statistisch signifikant; die beobachteten Effektstärken sind gering. Das belegt jedoch keine Gleichheit der Gruppen.
+-   T2 (Posttest): Alle drei Gruppenvergleiche sind statistisch signifikant; Abruftraining erzielt die höchste mittlere Lernleistung, Wiederlesen liegt dazwischen und die Kontrollgruppe am niedrigsten.
+
+**Alternative mit `emmeans()` und `pairs()`:** Für T1 ergeben sich in derselben Reihenfolge p-Werte von .741, .368 und .567, für T2 jeweils *p* \< .001 (modellbasierte Vergleiche mit gemeinsamer Varianzschätzung pro Zeitpunkt). Die Signifikanzentscheidungen stimmen mit den einzelnen t-Tests überein. Die oben berichteten Cohen's-$d$-Werte können unverändert als datenbasierte Effektstärken ergänzt werden.
+
+### 5.3 Kurze Einordnung (ohne zusätzliche Berechnung)
+
+Prüfen die Vergleiche aus Aufgabe 5.2 direkt, zwischen welchen Gruppen sich das **Ausmass der Veränderung** von T1 zu T2 unterscheidet? Begründe deine Antwort in einem kurzen Satz.
+
+**Meine Antwort:** Nein. Die Vergleiche aus 5.2 prüfen Gruppenunterschiede separat bei T1 und T2, nicht die Unterschiede der Veränderungen zwischen den Gruppen. Dafür müssten die individuellen Veränderungswerte bzw. entsprechende Interaktionskontraste direkt verglichen werden.
+
+## Freiwillige Zusatzaufgabe: Direkte Interaktionskontraste
+
+Diese Aufgabe ist nicht bewertungsrelevant und nicht Teil der vorgesehenen Bearbeitungszeit.
+
+Die weiterführenden Vergleiche in Aufgabe 5.2 untersuchen Gruppenunterschiede innerhalb einzelner Zeitpunkte. Hier interessiert uns dagegen, welche Lernbedingungen sich im Ausmass ihrer Veränderung unterscheiden.
+
+Vergleiche dazu die Veränderungen vom Prä- zum Posttest paarweise zwischen den drei Lernbedingungen. Du kannst entweder individuelle Veränderungswerte (Posttest minus Prätest) berechnen und diese mit unabhängigen t-Tests zwischen den Gruppen vergleichen oder modellbasierte Veränderungskontraste mit `emmeans()` und `pairs()` bestimmen und paarweise vergleichen. Verwende unkorrigierte p-Werte, berechne eine geeignete Effektstärke pro Vergleich und interpretiere die Ergebnisse kurz.
+
+```{r}
+#| label: zusatz-interaktion
+
+# Individuelle Veränderungswerte (T2 minus T1)
+dat_change_kw <- dat_kw |> mutate(change = test_nach - test_vor)
+dat_change_ka <- dat_ka |> mutate(change = test_nach - test_vor)
+dat_change_wa <- dat_wa |> mutate(change = test_nach - test_vor)
+
+# Weg A: unabhängige t-Tests auf individuellen Veränderungen
+t.test(change ~ bedingung, data = dat_change_kw, var.equal = TRUE)
+t.test(change ~ bedingung, data = dat_change_ka, var.equal = TRUE)
+t.test(change ~ bedingung, data = dat_change_wa, var.equal = TRUE)
+
+# Weg B: alternativ modellbasierte Interaktionskontraste
+emm_zeit <- emmeans(anova_mixed, ~ messzeitpunkt | bedingung)
+veraenderungen <- pairs(emm_zeit, reverse = TRUE, adjust = "none")
+veraenderungen
+pairs(veraenderungen, by = NULL, adjust = "none")
+
+# Cohen's d der Veränderungswerte für beide Wege
+effectsize::cohens_d(change ~ bedingung, data = dat_change_kw,
+                    pooled_sd = TRUE)
+effectsize::cohens_d(change ~ bedingung, data = dat_change_ka,
+                    pooled_sd = TRUE)
+effectsize::cohens_d(change ~ bedingung, data = dat_change_wa,
+                    pooled_sd = TRUE)
+```
+
+**Meine Antwort:**
+
+| Gruppenvergleich | p-Wert (Student-t-Test) | Cohen's $d$ der Veränderungen |
+|:---|---:|---:|
+| Kontrolle – Wiederlesen | \< .001 | −1.36 |
+| Kontrolle – Abruftraining | \< .001 | −2.55 |
+| Wiederlesen – Abruftraining | \< .001 | −1.43 |
+
+Alle drei Gruppenpaare unterscheiden sich signifikant im Ausmass ihrer Veränderung. Abruftraining zeigt einen signifikant grösseren Zuwachs als Wiederlesen und Kontrolle; Wiederlesen zeigt einen signifikant grösseren Zuwachs als Kontrolle. Auch die modellbasierten Interaktionskontraste liefern für alle drei Vergleiche *p* \< .001. Anders als in Aufgabe 5.2 werden hier die Veränderungen direkt miteinander verglichen.
+
+## Abschluss: Kontrolle und Rendern (ca. 5 Minuten)
+
+Kontrolliere, ob du alle Pflichtaufgaben bearbeitet hast und dein Dokument von oben nach unten ausführbar ist. Rendere es anschliessend als HTML-Datei. Lade den vollständigen Projektordner als ZIP-Datei auf ILIAS hoch.
+
+Falls du bei einer Aufgabe länger hängen bleibst, dokumentiere deinen bisherigen Lösungsversuch kurz und bearbeite die nächste Aufgabe, soweit dies möglich ist. Falls fehlerhafter Code das Rendern verhindert, kannst du ihn nach einem dokumentierten Versuch auskommentieren. Weitere Informationen zur Abgabe findest du auf der Seminarwebseite.
